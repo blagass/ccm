@@ -15,6 +15,7 @@ const tasks = require('./tasks');
 const welcome = require('./welcome');
 const branchPage = require('./branch');
 const followup = require('./followup');
+const asks = require('./asks');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const API_KEY = process.env.API_KEY || '';
@@ -405,7 +406,14 @@ api.get('/branches/:branch', (req, res) => {
 });
 api.put('/pipeline/reports/:week', notForManagers, (req, res) => res.json(pipeline.saveReport(req.params.week, req.body)));
 // ---------- Review queue (Operators & Admins) ----------
-api.get('/review', requireOps, (req, res) => res.json({ leads: pipeline.reviewQueue(), auto_routing: getSettings().review_new_leads === false }));
+api.get('/review', requireOps, (req, res) => res.json({
+  leads: pipeline.reviewQueue().map(o => ({ ...o, ask: asks.activeFor(o.id) })),
+  auto_routing: getSettings().review_new_leads === false,
+  asks: asks.forUser(req.user), team: asks.team().filter(p => p.name.trim().toLowerCase() !== String(req.user.name || '').trim().toLowerCase()),
+}));
+// Ask a teammate (Operator or Admin) about a lead in review, and answer questions.
+api.post('/opportunities/:id/ask', requireOps, (req, res) => res.status(201).json(asks.ask(req.params.id, req.body || {}, req.user)));
+api.post('/asks/:id/reply', requireOps, (req, res) => res.json(asks.reply(req.params.id, req.body?.reply, req.user)));
 api.post('/review/approve', requireOps, (req, res) => {
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
   const done = [];

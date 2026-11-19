@@ -269,3 +269,17 @@ table.review select.rbranch{min-width:130px;font-weight:700;color:var(--navy)}
 .reminder-card .rc-msg{white-space:pre-wrap;margin:8px 0;font-size:14px}
 .reminder-card .rc-leads{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
 .reminder-card .rc-leads a.done{color:#667085;text-decoration:line-through}
+
+/* Review questions */
+.nav-badge.ask{background:var(--teal,#00b0be)}
+.ask-panel{border:2px solid #00b0be;background:#effafb;margin-bottom:16px}
+.ask-panel h2{margin:0 0 6px}
+.ask-item{padding:9px 0;border-top:1px solid #cdeef1}.ask-item:first-of-type{border-top:0}
+.ask-box{margin-top:6px;background:#effafb;border:1px solid #b6e6ea;border-radius:8px;padding:7px 10px;font-size:13px;max-width:560px}
+.ask-panel .ask-box{background:#fff}
+.ask-box.answered{background:#f0f7ff;border-color:#b9d9f3}
+.ask-answer{display:flex;gap:6px;margin-top:6px}.ask-answer input{flex:1;min-width:220px}
+.ask-new{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#effafb;border-radius:8px;padding:8px 10px}
+.ask-new select{width:auto}.ask-new .ask-q{flex:1;min-width:260px}
+.ask-banner{background:#effafb;border-color:#8fd8de;color:#004f56}
+a.ask-banner:hover{border-color:#00b0be}

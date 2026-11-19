@@ -185,7 +185,13 @@ async function execSummary(q) {
 
   wireImport();
   if (['admin', 'operator'].includes(ME?.role)) GET('/review').then(r => {
-    if (r.leads.length) $('#review-banner').innerHTML = `<a class="card review-banner no-print" href="#/review"><b>📥 ${r.leads.length} new lead${r.leads.length === 1 ? '' : 's'} waiting for review</b>${r.leads.filter(o => o.priority === 'Hot').length ? ` (${r.leads.filter(o => o.priority === 'Hot').length} Hot)` : ''}. Branches see them once they're approved. <span class="go">Review now ›</span></a>`;
+    const first = n => String(n || '').trim().split(/\s+/)[0], short = s => String(s || '').split(/\s[–(]/)[0];
+    const w = r.asks.waiting, a = r.asks.answered;
+    let h = '';
+    if (w.length) h += `<a class="card review-banner ask-banner no-print" href="#/review?ask=me"><b>❓ ${w.length === 1 ? `${esc(first(w[0].from_name))} asked you about ${esc(short(w[0].business))}` : `${w.length} questions waiting for you`}</b>: “${esc(w[0].question)}” <span class="go">Answer ›</span></a>`;
+    if (a.length) h += `<a class="card review-banner ask-banner no-print" href="#/review?ask=mine"><b>💬 ${esc(first(a[0].replied_by))} answered your question on ${esc(short(a[0].business))}</b>${a.length > 1 ? ` (+${a.length - 1} more)` : ''}: “${esc(a[0].reply)}” <span class="go">Approve it ›</span></a>`;
+    if (h) $('#review-banner').insertAdjacentHTML('afterbegin', h);
+    if (r.leads.length) $('#review-banner').insertAdjacentHTML(h ? 'beforeend' : 'afterbegin', `<a class="card review-banner no-print" href="#/review"><b>📥 ${r.leads.length} new lead${r.leads.length === 1 ? '' : 's'} waiting for review</b>${r.leads.filter(o => o.priority === 'Hot').length ? ` (${r.leads.filter(o => o.priority === 'Hot').length} Hot)` : ''}. Branches see them once they're approved. <span class="go">Review now ›</span></a>`);
   }).catch(() => {});
   if (['admin', 'operator'].includes(ME?.role)) GET('/followup?today=' + ymd(new Date())).then(f => {
     if (f.stats.over_7 || f.stats.red) $('#review-banner').insertAdjacentHTML('beforeend', `<a class="card review-banner no-print" href="#/followup"><b>👀 ${f.stats.untouched} approved lead${f.stats.untouched === 1 ? '' : 's'} not opened by ${f.stats.untouched === 1 ? 'its' : 'their'} branch yet</b>: ${f.stats.over_7} waiting more than a week${f.stats.red ? `, ${f.stats.red} urgent` : ''}. <span class="go">Send reminders ›</span></a>`);

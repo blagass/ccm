@@ -124,6 +124,20 @@ function briefing(user, { today, hour }) {
   const topFocus = sum?.report.focus?.[0] || sum?.suggested_focus?.[0];
 
   if (isAdmin) {
+    // Questions from teammates come first: someone is waiting on this person to route a lead.
+    const q = require('./asks').forUser(user);
+    if (q.waiting.length) {
+      const a = q.waiting[0], from = firstName(a.from_name) || 'A teammate';
+      add({ icon: '❓', text: q.waiting.length === 1
+        ? `${from} asked you about ${shortName(a.business)}: “${a.question}”`
+        : `${plural(q.waiting.length, 'question')} waiting for you, starting with ${from} on ${shortName(a.business)}: “${a.question}”`, href: '#/review?ask=me' });
+    }
+    if (q.answered.length) {
+      const a = q.answered[0], who = firstName(a.replied_by) || 'A teammate';
+      add({ icon: '💬', text: q.answered.length === 1
+        ? `${who} answered your question on ${shortName(a.business)}: “${a.reply}”. Ready to approve.`
+        : `${plural(q.answered.length, 'answer')} back on your questions, starting with ${who} on ${shortName(a.business)}.`, href: '#/review?ask=mine' });
+    }
     const waiting = pipeline.reviewQueue();
     if (waiting.length) {
       const hot = waiting.filter(o => o.priority === 'Hot').length;

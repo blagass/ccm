@@ -63,7 +63,7 @@ test('new leads (manual and weekly scan) go to the branch owner automatically', 
     { business: "M's Bakery", branch: 'Bend', priority: 'Hot' },
     { business: 'Corbett SD', branch: 'Portland', stage: 'Bid closes Nov 17' },
   ] });
-  const list = (await owner('GET', '/api/opportunities?week=2026-11-09')).body;
+  const list = (await owner('GET', '/api/opportunities')).body;
   const rep = n => list.find(o => o.business === n).assigned_rep;
   assert.deepEqual([rep("Jay's on 4th"), rep("M's Bakery"), rep('Corbett SD')], ['Kevin', 'Scott', '']);
   // Reps can't change routing.
