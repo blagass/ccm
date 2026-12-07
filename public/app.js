@@ -682,7 +682,7 @@ async function usersView() {
     try { const r = await POST('/users/invite', { email: e.target.email.value, ...splitRole(e.target.role.value) }); await usersView(); showLink(r, `Invite created (${roleLabel(r)})`); }
     catch (err) { toast(err.message, true); }
   };
-  $('[data-reset]').forEach(b => b.onclick = async () => {
+  $$('[data-reset]').forEach(b => b.onclick = async () => {
     b.disabled = true; b.textContent = 'Sending…';
     try { const r = await POST(`/users/${b.dataset.reset}/reset`); await usersView(); showLink(r, 'Password reset link'); }
     catch (err) { toast(err.message, true); b.disabled = false; b.textContent = 'Reset password'; }
