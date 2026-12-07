@@ -17,11 +17,37 @@ function getTransport() {
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      // Fail fast instead of hanging for minutes when the host blocks SMTP.
+      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
     });
   } else {
     transport = nodemailer.createTransport({ jsonTransport: true });
   }
   return transport;
+}
+
+// Resend can be reached over HTTPS, which works even where hosting blocks SMTP ports
+// (Railway does on most plans). Used when RESEND_API_KEY is set, or when SMTP points at
+// Resend (its SMTP password is the API key).
+function resendKey() {
+  if (process.env.RESEND_API_KEY) return process.env.RESEND_API_KEY;
+  if (/resend\.com$/i.test(process.env.SMTP_HOST || '') && process.env.SMTP_PASS) return process.env.SMTP_PASS;
+  return null;
+}
+const isLive = () => !!(resendKey() || process.env.SMTP_HOST);
+
+async function deliver({ from, to, subject, html, headers }) {
+  const key = resendKey();
+  if (!key) return getTransport().sendMail({ from, to, subject, html, headers });
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject, html, ...(headers ? { headers } : {}) }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message || `Resend error ${res.status}`);
+  return body;
 }
 
 function escapeHtml(s) {
@@ -82,11 +108,11 @@ async function sendToContact(contactId, { templateId, subject, body, source = ''
   db.prepare('INSERT INTO email_sends (token, contact_id, template_id, source, subject, html, status) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(token, contactId, templateId || null, source, renderedSubject, html, 'sending');
   try {
-    await getTransport().sendMail({
+    await deliver({
       from: settings.from_email, to: contact.email, subject: renderedSubject, html,
       headers: { 'List-Unsubscribe': `<${extra.unsubscribe_url}>` },
     });
-    const status = process.env.SMTP_HOST ? 'sent' : 'sent_dev';
+    const status = isLive() ? 'sent' : 'sent_dev';
     db.prepare('UPDATE email_sends SET status = ? WHERE token = ?').run(status, token);
     contacts.logActivity(contactId, 'email_sent', `Email sent: "${renderedSubject}"`, { token, source });
     return { status, token };
@@ -100,9 +126,9 @@ async function sendToContact(contactId, { templateId, subject, body, source = ''
 // Plain internal notification (e.g. "new lead" alerts to sales); no tracking.
 async function sendInternal(to, subject, html) {
   const settings = getSettings();
-  await getTransport().sendMail({ from: settings.from_email, to, subject, html });
+  await deliver({ from: settings.from_email, to, subject, html });
 }
 
 function getSend(token) { return parse(db.prepare('SELECT * FROM email_sends WHERE token = ?').get(token)); }
 
-module.exports = { sendToContact, sendInternal, getSend, merge, BASE_URL, escapeHtml };
+module.exports = { isLive, sendToContact, sendInternal, getSend, merge, BASE_URL, escapeHtml };

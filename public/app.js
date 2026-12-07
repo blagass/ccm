@@ -673,13 +673,20 @@ async function usersView() {
       <b>${label} for ${esc(r.email)}</b>${r.emailed ? ' — emailed to them.' : r.email_error ? ` — <span class="err">email failed: ${esc(r.email_error)}</span>` : ' — send them this link:'}
       <input id="inv-link" readonly value="${esc(r.link)}" style="margin-top:8px"><button class="btn sm" id="copy-link" style="margin-top:6px">Copy link</button></div>`;
     $('#copy-link').onclick = () => navigator.clipboard.writeText(r.link).then(() => toast('Link copied'), () => { $('#inv-link').select(); toast('Press Ctrl/Cmd+C to copy'); });
+    $('#inv-result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast(r.emailed ? `Emailed to ${r.email}` : r.email_error ? 'Email failed — copy the link instead' : 'Link ready to copy', !!r.email_error);
   };
   $('#inv').onsubmit = async e => {
     e.preventDefault();
+    const sb = e.target.querySelector('button'); if (sb) { sb.disabled = true; sb.dataset.t = sb.textContent; sb.textContent = 'Sending…'; }
     try { const r = await POST('/users/invite', { email: e.target.email.value, ...splitRole(e.target.role.value) }); await usersView(); showLink(r, `Invite created (${roleLabel(r)})`); }
     catch (err) { toast(err.message, true); }
   };
-  $$('[data-reset]').forEach(b => b.onclick = async () => { try { const r = await POST(`/users/${b.dataset.reset}/reset`); await usersView(); showLink(r, 'Password reset link'); } catch (err) { toast(err.message, true); } });
+  $('[data-reset]').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Sending…';
+    try { const r = await POST(`/users/${b.dataset.reset}/reset`); await usersView(); showLink(r, 'Password reset link'); }
+    catch (err) { toast(err.message, true); b.disabled = false; b.textContent = 'Reset password'; }
+  });
   $$('[data-toggle]').forEach(b => b.onclick = async () => { try { await PATCH('/users/' + b.dataset.toggle, { disabled: b.dataset.disabled !== '1' }); usersView(); } catch (err) { toast(err.message, true); } });
   $$('[data-role]').forEach(sel => sel.onchange = async () => { try { await PATCH('/users/' + sel.dataset.role, splitRole(sel.value)); toast('Role updated'); usersView(); } catch (err) { toast(err.message, true); usersView(); } });
   $$('[data-del]').forEach(b => b.onclick = async () => { if (confirm(`Remove ${b.dataset.name}? Their name stays on past activity.`)) { try { await DEL('/users/' + b.dataset.del); usersView(); } catch (err) { toast(err.message, true); } } });

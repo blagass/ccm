@@ -534,7 +534,7 @@ api.get('/pipeline/export.xlsx', notForManagers, wrap(async (req, res) => {
 
 // Settings
 const APP_VERSION = require('../package.json').version;
-api.get('/settings', (req, res) => res.json({ ...getSettings(), smtp_configured: !!process.env.SMTP_HOST, base_url: mailer.BASE_URL(), app_version: APP_VERSION }));
+api.get('/settings', (req, res) => res.json({ ...getSettings(), smtp_configured: mailer.isLive(), base_url: mailer.BASE_URL(), app_version: APP_VERSION }));
 api.put('/settings', requireAdmin, (req, res) => res.json(setSettings(req.body)));
 
 // Daily welcome popup
@@ -560,7 +560,7 @@ api.get('/opportunities/:id/tasks', (req, res) => visibleOpp(req, req.params.id)
 api.get('/users', requireAdmin, (req, res) => res.json({ users: users.list(), invites: users.pendingInvites(), invite_days: users.INVITE_DAYS }));
 function inviteLink(token) { return `${mailer.BASE_URL()}/#/accept/${token}`; }
 async function emailLink(inv, link, byName) {
-  if (!process.env.SMTP_HOST) return false;
+  if (!mailer.isLive()) return false;
   const company = mailer.escapeHtml(getSettings().company_name);
   const what = inv.kind === 'reset' ? 'reset your My Curtis password' : `join ${company} on My Curtis${inv.role === 'manager' && inv.branch ? ` as the ${mailer.escapeHtml(inv.branch)} branch manager` : ''}`;
   await mailer.sendInternal(inv.email, inv.kind === 'reset' ? 'Reset your My Curtis password' : `${byName} invited you to My Curtis`,
@@ -614,6 +614,6 @@ if (require.main === module) {
   app.listen(port, () => {
     console.log(`My Curtis running at ${mailer.BASE_URL()}`);
     if (ADMIN_PASSWORD === 'admin') console.warn('⚠  Using default password "admin" — set ADMIN_PASSWORD before deploying.');
-    if (!process.env.SMTP_HOST) console.warn('ℹ  SMTP_HOST not set — emails are recorded in the Outbox but not delivered.');
+    if (!mailer.isLive()) console.warn('ℹ  Email not configured (SMTP_HOST / RESEND_API_KEY) — emails are recorded in the Outbox but not delivered.');
   });
 }
