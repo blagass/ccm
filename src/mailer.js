@@ -30,8 +30,9 @@ function getTransport() {
 // (Railway does on most plans). Used when RESEND_API_KEY is set, or when SMTP points at
 // Resend (its SMTP password is the API key).
 function resendKey() {
-  if (process.env.RESEND_API_KEY) return process.env.RESEND_API_KEY;
-  if (/resend\.com$/i.test(process.env.SMTP_HOST || '') && process.env.SMTP_PASS) return process.env.SMTP_PASS;
+  if (process.env.RESEND_API_KEY) return process.env.RESEND_API_KEY.trim();
+  const pass = (process.env.SMTP_PASS || '').trim();
+  if (pass && (/resend/i.test(process.env.SMTP_HOST || '') || pass.startsWith('re_'))) return pass;
   return null;
 }
 const isLive = () => !!(resendKey() || process.env.SMTP_HOST);
