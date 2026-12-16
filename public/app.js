@@ -57,6 +57,7 @@ async function boot() {
   const acceptMatch = location.hash.match(/^#\/accept\/([\w-]+)/);
   if (acceptMatch) return acceptInvite(acceptMatch[1]);
   const me = await GET('/me');
+  $('#owner-hint')?.classList.toggle('hidden', !me.owner_login);
   if (!me.authenticated) return showLogin();
   ME = me.user;
   $('#login').classList.add('hidden'); $('#accept').classList.add('hidden'); $('#shell').classList.remove('hidden');
@@ -577,6 +578,7 @@ async function settingsView() {
     <div class="card"><h2>General</h2>
       <div class="field"><label class="f">Your name (for the owner login: shown in the welcome greeting and on activity)</label><input data-s="owner_name" value="${esc(s.owner_name || '')}" placeholder="e.g. Brandon Lagasse"></div>
       <div class="field"><label class="f"><input type="checkbox" data-s="review_new_leads" style="width:auto" ${s.review_new_leads !== false ? 'checked' : ''}> Send new leads from the weekly scan to the <b>To review</b> queue first (Operators/Admins approve them before branches see them)</label></div>
+      <div class="field"><label class="f"><input type="checkbox" data-s="owner_login" style="width:auto" ${s.owner_login !== false ? 'checked' : ''}> Allow the <b>owner login</b> (leave email blank + the admin password from Railway). Untick once every Admin signs in with their own email.</label></div>
       <div class="field"><label class="f"><input type="checkbox" data-s="show_marketing" style="width:auto" ${s.show_marketing ? 'checked' : ''}> Show the Marketing section in the sidebar (dashboard, contacts, forms, workflows, emails, broadcasts)</label></div>
       <div class="field"><label class="f">Company name (used in email footers)</label><input data-s="company_name" value="${esc(s.company_name)}"></div>
       <div class="field"><label class="f">From address</label><input data-s="from_email" value="${esc(s.from_email)}"></div>
@@ -600,7 +602,9 @@ async function settingsView() {
   $('#s-save').onclick = async () => {
     const body = {}; $$('[data-s]').forEach(i => body[i.dataset.s] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? Number(i.value) : i.value);
     body.branch_owners = Object.fromEntries($$('[data-owner]').map(i => [i.dataset.owner, i.value.trim()]).filter(([, v]) => v));
-    await PUT('/settings', body); toast('Settings saved');
+    try { await PUT('/settings', body); } catch (err) { return toast(err.message, true); }
+    toast('Settings saved');
+    if (ME.id === 0 && body.owner_login === false) return location.reload();
     $('#nav-marketing').classList.toggle('hidden', !body.show_marketing);
   };
   $('#apply-owners').onclick = async () => {

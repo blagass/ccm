@@ -184,6 +184,7 @@ const DEFAULT_SETTINGS = {
   show_marketing: false, // sidebar Marketing section (forms, contacts, emails…) hidden until it's in use
   branch_merges: {},    // { Portland: 'Springfield' } leads keep their location but count toward the target branch      // display name for the built-in owner login (ADMIN_PASSWORD)
   reps: [],
+  owner_login: true,   // the blank-email + ADMIN_PASSWORD sign-in; Admins can switch it off once they have their own accounts
 };
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
   db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(k, JSON.stringify(v));

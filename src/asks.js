@@ -27,7 +27,7 @@ const isOps = u => u && (u.role === 'admin' || u.role === 'operator');
 // Who can be asked: active Operators and Admins, plus the owner login when it has a name.
 function team() {
   const people = db.prepare("SELECT name, role FROM users WHERE disabled = 0 AND role IN ('admin', 'operator') ORDER BY name").all();
-  const owner = (getSettings().owner_name || '').trim();
+  const owner = getSettings().owner_login === false ? '' : (getSettings().owner_name || '').trim();   // the owner login is a person only while it's switched on
   if (owner && !people.some(p => same(p.name, owner))) people.push({ name: owner, role: 'admin' });
   return people;
 }

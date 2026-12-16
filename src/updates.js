@@ -2,6 +2,12 @@
 // roles: who sees it (admin, operator, manager, rep). text: one string, or per role with a `default`.
 const UPDATES = [
   {
+    date: '2026-12-17', icon: '🔒', title: 'Owner login switched off',
+    roles: ['admin'],
+    text: 'The blank-email sign-in is off; everyone signs in with their own email. If you ever need it back, it\'s the “Allow the owner login” box in Settings → General.',
+    href: '#/settings',
+  },
+  {
     date: '2026-12-16', icon: '✉️', title: 'Email leads to your reps',
     roles: ['admin', 'operator', 'manager'],
     text: {

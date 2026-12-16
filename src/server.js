@@ -35,6 +35,9 @@ const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 // Sessions are "<userId>.<expiry>.<hmac>". userId 0 is the built-in owner login (ADMIN_PASSWORD),
 // which always works so the account can't be locked out. Disabled users lose access immediately.
 const ownerUser = () => ({ id: 0, name: getSettings().owner_name || 'Owner', email: '', role: 'admin' });
+// The owner login can be switched off in Settings once real Admin accounts exist.
+const ownerLoginOn = () => getSettings().owner_login !== false;
+const activeAdmins = (exceptId = null) => users.list().filter(u => u.role === 'admin' && !u.disabled && u.email && u.id !== exceptId).length;
 function sign(v) { return crypto.createHmac('sha256', SECRET).update(v).digest('hex'); }
 function makeSession(uid) { const v = `${uid}.${Date.now() + 7 * 86400e3}`; return `${v}.${sign(v)}`; }
 function sessionUser(tok) {
@@ -43,7 +46,7 @@ function sessionUser(tok) {
   const [uid, exp, sig] = parts;
   const expected = sign(`${uid}.${exp}`);
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) || Number(exp) < Date.now()) return null;
-  if (uid === '0') return ownerUser();
+  if (uid === '0') return ownerLoginOn() ? ownerUser() : null;
   const u = users.get(Number(uid));
   return u && !u.disabled ? u : null;
 }
@@ -81,7 +84,7 @@ app.post('/api/login', (req, res) => {
   const pw = String(req.body.password || '');
   let user = null;
   if (email) user = users.authenticate(email, pw);
-  else if (pw.length === ADMIN_PASSWORD.length && crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD))) user = ownerUser();
+  else if (ownerLoginOn() && pw.length === ADMIN_PASSWORD.length && crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD))) user = ownerUser();
   if (!user) { recordFailure(req.ip); return res.status(401).json({ error: email ? 'Wrong email or password' : 'Wrong password' }); }
   setSession(req, res, user.id);
   res.json({ ok: true, user });
@@ -92,7 +95,7 @@ app.post('/api/logout', (req, res) => {
 });
 app.get('/api/me', (req, res) => {
   const user = sessionUser(cookie(req, 'lf_session'));
-  res.json({ authenticated: !!user, user, ...(user?.role === 'admin' ? { default_password: ADMIN_PASSWORD === 'admin' } : {}) });
+  res.json({ authenticated: !!user, user, owner_login: ownerLoginOn(), ...(user?.role === 'admin' && ownerLoginOn() ? { default_password: ADMIN_PASSWORD === 'admin' } : {}) });
 });
 
 // Invite / password-reset links (public: the token is the credential).
@@ -537,7 +540,12 @@ api.get('/pipeline/export.xlsx', notForManagers, wrap(async (req, res) => {
 // Settings
 const APP_VERSION = require('../package.json').version;
 api.get('/settings', (req, res) => res.json({ ...getSettings(), smtp_configured: mailer.isLive(), base_url: mailer.BASE_URL(), app_version: APP_VERSION }));
-api.put('/settings', requireAdmin, (req, res) => res.json(setSettings(req.body)));
+api.put('/settings', requireAdmin, (req, res) => {
+  if (req.body?.owner_login === false && ownerLoginOn() && !activeAdmins()) {
+    return res.status(400).json({ error: 'Set up your own Admin account (Users page) before switching off the owner login, so you can still sign in.' });
+  }
+  res.json(setSettings(req.body));
+});
 
 // Daily welcome popup
 api.get('/welcome', (req, res) => {
@@ -587,6 +595,7 @@ api.delete('/users/invites/:id', requireAdmin, (req, res) => { users.revokeInvit
 api.patch('/users/:id', requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.id && (req.body.role === 'rep' || req.body.disabled)) return res.status(400).json({ error: "You can't demote or disable your own account" });
+  if (!ownerLoginOn() && ((req.body.role && req.body.role !== 'admin') || req.body.disabled) && users.get(id)?.role === 'admin' && !activeAdmins(id)) return res.status(400).json({ error: 'This is the last Admin who can sign in. Add another Admin first, or switch the owner login back on in Settings.' });
   const u = users.update(id, req.body || {});
   if (u && req.body?.name) pipeline.claimPlaceholderName(u.name);
   if (u && u.role === 'manager' && u.branch && (req.body?.role || req.body?.branch)) pipeline.setBranchOwner(u.branch, u.name);
@@ -594,6 +603,7 @@ api.patch('/users/:id', requireAdmin, (req, res) => {
 });
 api.delete('/users/:id', requireAdmin, (req, res) => {
   if (Number(req.params.id) === req.user.id) return res.status(400).json({ error: "You can't delete your own account" });
+  if (!ownerLoginOn() && users.get(Number(req.params.id))?.role === 'admin' && !activeAdmins(Number(req.params.id))) return res.status(400).json({ error: 'This is the last Admin who can sign in. Add another Admin first, or switch the owner login back on in Settings.' });
   users.remove(Number(req.params.id)); res.json({ ok: true });
 });
 
