@@ -696,6 +696,16 @@ async function usersView() {
 }
 
 // ---------- Welcome popup (once a day per person; click your name in the sidebar to reopen) ----------
+// "What's new in My Curtis": recent app updates for this person's role (src/updates.js).
+function whatsNew(u) {
+  if (!u || (!u.recent.length && !u.more.length)) return '';
+  const when = d => fromYmd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const item = x => `<li>${x.href ? `<a href="${esc(x.href)}" data-close>` : '<div>'}<span class="wi">${esc(x.icon)}</span>
+    <span><b>${esc(x.title)}</b>${x.new ? ' <span class="wn-new">New</span>' : ''} <span class="wn-date">${esc(when(x.date))}</span><br>${esc(x.text)}</span>${x.href ? '<span class="go">›</span></a>' : '</div>'}</li>`;
+  return `<div class="whats-new"><div class="welcome-label">What's new in My Curtis</div>
+    ${u.recent.length ? `<ul class="wn-list">${u.recent.map(item).join('')}</ul>` : ''}
+    ${u.more.length ? `<a href="#" class="wn-toggle" data-more-updates>See all updates (${u.more.length} more)</a><ul class="wn-list wn-more hidden">${u.more.map(item).join('')}</ul>` : ''}</div>`;
+}
 async function showWelcome(force) {
   const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const key = `mc-welcome:${ME.id}:${ME.name}:${today}`;
@@ -709,13 +719,17 @@ async function showWelcome(force) {
     <div class="welcome-top"><img src="/img/mark.svg" alt="" class="welcome-mark"><div><h2 id="welcome-title">${esc(w.greeting)}</h2><p>${esc(w.intro)}</p></div></div>
     <div class="welcome-label">Quick wins for today</div>
     <ol class="welcome-wins">${w.wins.map(x => `<li><a href="${esc(x.href)}" data-close><span class="wi">${esc(x.icon)}</span><span>${esc(x.text)}</span><span class="go">›</span></a></li>`).join('')}</ol>
+    ${whatsNew(w.updates)}
     <div class="welcome-tip">${esc(w.tip)}</div>
     <p class="welcome-closing">${esc(w.closing)}</p>
     <div class="welcome-actions"><a class="btn" href="#/calendar?d=${today}" data-close>Show me my day</a><button class="btn cta" data-close>Let's go</button></div>
   </div>`;
   const close = () => { box.classList.add('hidden'); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
-  box.onclick = e => { if (e.target === box || e.target.closest('[data-close]') || e.target.closest('.welcome-x')) close(); };
+  box.onclick = e => {
+    if (e.target.closest('[data-more-updates]')) { e.preventDefault(); $('.wn-more', box).classList.remove('hidden'); e.target.closest('[data-more-updates]').remove(); return; }
+    if (e.target === box || e.target.closest('[data-close]') || e.target.closest('.welcome-x')) close();
+  };
   document.addEventListener('keydown', onKey);
   box.classList.remove('hidden');
   setTimeout(() => $('.welcome-card .cta', box)?.focus(), 50);

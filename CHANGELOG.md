@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **What's new in the welcome popup**: a "What's new in My Curtis" section lists recent app updates (last 30 days, up to 3, "New" for the first week), worded for each person's role and linking to the feature; "See all updates" shows older ones. Updates are listed in `src/updates.js`.
 - **Email leads to reps**: Admins keep a **Reps** list on the Users page (name, email, branch; reps don't need a login). On a lead, **✉ Assign & email** sends it to one of that branch's reps with an optional note and a preview; on a Branch page, tick several leads and send them in one email (up to 25). The lead is assigned to the rep, the email carries the lead details, replies go to the sender, and the lead history records "Emailed to Keil by Nyles". Branch managers see only their branch's reps and leads; Operators and Admins can send for any branch. If the email fails, the lead stays assigned and the error is shown.
 - **"Already a Customer"**: the "Already a customer" status and the "✓ Customer" button are now "Already a Customer"; existing leads are updated automatically.
 - **Email works on Railway**: when email is set up with Resend (SMTP host `smtp.resend.com`, or a `RESEND_API_KEY` variable), emails are sent over HTTPS through Resend's API instead of SMTP, which Railway blocks on most plans. Other SMTP servers now time out after ~10s instead of hanging. Invite and Reset password buttons show "Sending…", then scroll to the result and say whether the email went out.

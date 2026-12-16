@@ -17,6 +17,7 @@ const branchPage = require('./branch');
 const followup = require('./followup');
 const asks = require('./asks');
 const repmail = require('./repmail');
+const updates = require('./updates');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const API_KEY = process.env.API_KEY || '';
@@ -542,7 +543,7 @@ api.put('/settings', requireAdmin, (req, res) => res.json(setSettings(req.body))
 api.get('/welcome', (req, res) => {
   const today = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '') ? req.query.today : new Date().toISOString().slice(0, 10);
   const hour = Math.min(23, Math.max(0, Number(req.query.hour) || 9));
-  res.json(welcome.briefing(req.user, { today, hour }));
+  res.json({ ...welcome.briefing(req.user, { today, hour }), updates: updates.forUser(req.user, today) });
 });
 
 // ---------- Calendar & tasks ----------
