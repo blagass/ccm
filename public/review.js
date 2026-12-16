@@ -39,7 +39,7 @@ async function reviewView(q) {
       <td><select class="rbranch" data-id="${o.id}">${suggested(o) ? '' : `<option value="">${esc(o.branch || 'Pick a branch')}</option>`}${m.branches.map(b => `<option value="${esc(b)}" ${b === suggested(o) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
         <div class="muted small">→ ${esc(owner(suggested(o)) || 'no owner set')}</div></td>
       <td class="ract"><button class="btn sm primary" data-approve="${o.id}">Approve</button>
-        <button class="btn sm" data-rclose="${o.id}" data-st="Already a customer" title="Already a customer: close it; the scan will skip it">✓ Customer</button>
+        <button class="btn sm" data-rclose="${o.id}" data-st="Already a Customer" title="Already a Customer: close it; the scan will skip it">✓ Already a Customer</button>
         <button class="btn sm" data-rclose="${o.id}" data-st="Not interested" title="Not interested: close it; the scan will skip it">✕ Not interested</button>
         <button class="btn sm" data-rnote="${o.id}">Needs info</button>
         <button class="btn sm" data-rask="${o.id}">Ask…</button></td></tr>`).join('')

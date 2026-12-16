@@ -37,13 +37,13 @@ function resendKey() {
 }
 const isLive = () => !!(resendKey() || process.env.SMTP_HOST);
 
-async function deliver({ from, to, subject, html, headers }) {
+async function deliver({ from, to, subject, html, headers, replyTo }) {
   const key = resendKey();
-  if (!key) return getTransport().sendMail({ from, to, subject, html, headers });
+  if (!key) return getTransport().sendMail({ from, to, subject, html, headers, replyTo });
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject, html, ...(headers ? { headers } : {}) }),
+    body: JSON.stringify({ from, to: [to], subject, html, ...(headers ? { headers } : {}), ...(replyTo ? { reply_to: replyTo } : {}) }),
     signal: AbortSignal.timeout(15000),
   });
   const body = await res.json().catch(() => ({}));
@@ -132,4 +132,4 @@ async function sendInternal(to, subject, html) {
 
 function getSend(token) { return parse(db.prepare('SELECT * FROM email_sends WHERE token = ?').get(token)); }
 
-module.exports = { isLive, sendToContact, sendInternal, getSend, merge, BASE_URL, escapeHtml };
+module.exports = { isLive, deliver, sendToContact, sendInternal, getSend, merge, BASE_URL, escapeHtml };

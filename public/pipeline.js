@@ -12,10 +12,10 @@ const priPill = p => `<span class="pill ${PRI_CLASS[p] || ''}">${esc(p)}</span>`
 const multiline = s => esc(s).replace(/\n/g, '<br>');
 // "Assigned branch" control: a dropdown for admins/managers, plain text for reps. The person shows underneath.
 const canMoveLeads = () => ME && ['admin', 'operator', 'manager'].includes(ME.role);
-// "Already a customer" / "Not interested": close the lead; the weekly scan then leaves it alone.
-const CLOSE_OUTCOMES = [['Already a customer', '✓ Customer', 'Already a customer: we\'ll stop tracking it as a lead'], ['Not interested', '✕ Not interested', 'Not interested: the weekly scan will skip it']];
+// "Already a Customer" / "Not interested": close the lead; the weekly scan then leaves it alone.
+const CLOSE_OUTCOMES = [['Already a Customer', '✓ Already a Customer', 'Already a Customer: we\'ll stop tracking it as a lead'], ['Not interested', '✕ Not interested', 'Not interested: the weekly scan will skip it']];
 function closeButtons(o) {
-  if (['Won', 'Lost', 'Not a fit', 'Already a customer', 'Not interested'].includes(o.status)) return '';
+  if (['Won', 'Lost', 'Not a fit', 'Already a Customer', 'Not interested'].includes(o.status)) return '';
   return `<div class="close-btns no-print">${CLOSE_OUTCOMES.map(([st, label, title]) => `<button class="btn sm" data-close-id="${o.id}" data-close-status="${esc(st)}" title="${esc(title)}">${label}</button>`).join('')}</div>`;
 }
 function wireCloseButtons(root, onDone) {
@@ -358,6 +358,7 @@ async function opportunityBrief(id) {
     ${o.review_status === 'pending' ? `<div class="review-banner" style="margin-bottom:10px"><b>📥 Waiting for review.</b> Branches can't see this lead yet. ${['admin', 'operator'].includes(ME?.role) ? '<a class="btn sm primary" href="#/review">Open the review queue</a>' : ''}</div>` : ''}
     <div class="row quick">
       <label>Assigned branch<div class="qb">${branchCell(o, m)}</div></label>
+      ${canSendLeads() && o.review_status !== 'pending' ? '<label>Rep<div class="qb"><button class="btn sm primary" id="rm-one">✉ Assign & email</button></div></label>' : ''}
       ${closeButtons(o) ? `<label>Close out${closeButtons(o)}</label>` : ''}
       <label>Status<select data-q="status">${opts(m.statuses, o.status)}</select></label>
       <label>Priority<select data-q="priority">${opts(m.priorities, o.priority)}</select></label>
@@ -383,6 +384,7 @@ async function opportunityBrief(id) {
 
   wireBranchMoves(view, () => route());
   wireCloseButtons(view, () => route());
+  if ($('#rm-one')) $('#rm-one').onclick = () => openRepMail([o], () => route());
   $$('[data-q]').forEach(el => el.onchange = async () => {
     try { await PATCH('/opportunities/' + id, { [el.dataset.q]: el.value }); toast('Saved'); if (['priority', 'status'].includes(el.dataset.q)) route(); }
     catch (err) { toast(err.message, true); }

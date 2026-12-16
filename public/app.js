@@ -639,7 +639,7 @@ async function acceptInvite(token) {
 
 // ---------- Users (admins) ----------
 async function usersView() {
-  const [d, pm] = await Promise.all([GET('/users'), GET('/pipeline/meta')]);
+  const [d, pm, fieldReps] = await Promise.all([GET('/users'), GET('/pipeline/meta'), GET('/field-reps')]);
   const roleOpts = [['rep', 'Rep'], ...pm.branches.map(b => [`manager:${b}`, `Branch Manager – ${b}`]), ['operator', 'Operator'], ['admin', 'Admin']];
   const roleVal = u => u.role === 'manager' ? `manager:${u.branch}` : u.role;
   const roleOptions = sel => roleOpts.map(([v, l]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
@@ -666,8 +666,10 @@ async function usersView() {
       <div class="card"><h2>Pending invites</h2>${d.invites.length ? `<table><tr><th>Email</th><th>Type</th><th>Role</th><th>Invited by</th><th>Expires</th><th></th></tr>
         ${d.invites.map(i => `<tr><td>${esc(i.email)}</td><td>${i.kind === 'reset' ? 'Password reset' : 'Invite'}</td><td>${esc(roleLabel(i))}</td><td>${esc(i.invited_by)}</td><td class="muted small">${fmt(i.expires_at)}</td><td><button class="btn sm danger" data-revoke="${i.id}">Revoke</button></td></tr>`).join('')}</table>`
         : '<div class="muted">None.</div>'}</div>
+      ${repsCard(fieldReps, pm.branches)}
     </div>
   </div>`;
+  wireRepsCard(usersView);
   const showLink = (r, label) => {
     $('#inv-result').innerHTML = `<div class="card" style="margin-top:12px;background:#f0fdf4;border-color:#bbf7d0">
       <b>${label} for ${esc(r.email)}</b>${r.emailed ? ' — emailed to them.' : r.email_error ? ` — <span class="err">email failed: ${esc(r.email_error)}</span>` : ' — send them this link:'}

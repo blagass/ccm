@@ -5,11 +5,13 @@ const { db, parse, getSettings } = require('./db');
 
 const LIST_TYPES = { lead: "This Week's Leads", switch: 'Switch Prospects', chain: 'Chain & Franchisee Accounts' };
 const PRIORITIES = ['Hot', 'Warm', 'Watch'];
-const STATUSES = ['New', 'Contacted', 'Meeting set', 'Quoted', 'Won', 'Lost', 'Not a fit', 'Already a customer', 'Not interested'];
+const STATUSES = ['New', 'Contacted', 'Meeting set', 'Quoted', 'Won', 'Lost', 'Not a fit', 'Already a Customer', 'Not interested'];
 // Leads marked with these are left alone by the weekly scan: no updates, never re-added.
-const SKIP_STATUSES = ['Already a customer', 'Not interested'];
+const SKIP_STATUSES = ['Already a Customer', 'Not interested'];
 const CLOSED = ['Won', 'Lost', 'Not a fit', ...SKIP_STATUSES];
 const CLOSED_SQL = `(${CLOSED.map(s => `'${s}'`).join(',')})`;
+// Renamed status: existing leads move over on startup.
+db.prepare("UPDATE opportunities SET status = 'Already a Customer' WHERE status = 'Already a customer'").run();
 
 // The 23 spreadsheet columns, in order. `rep: true` = gold "rep to confirm/complete" column.
 const COLUMNS = [
@@ -202,6 +204,7 @@ function clean(input) {
   for (const k of EDITABLE) if (input[k] !== undefined) out[k] = input[k] === null ? null : (['deal_low', 'deal_high'].includes(k) ? (input[k] === '' ? null : Number(input[k])) : String(input[k]).trim());
   if (out.list_type !== undefined && !LIST_TYPES[out.list_type]) throw err('list_type must be lead, switch or chain');
   if (out.priority !== undefined && !PRIORITIES.includes(out.priority)) throw err(`Priority must be one of ${PRIORITIES.join(', ')}`);
+  if (typeof out.status === 'string') out.status = STATUSES.find(s => s.toLowerCase() === out.status.toLowerCase()) || out.status;
   if (out.status !== undefined && !STATUSES.includes(out.status)) throw err(`Status must be one of ${STATUSES.join(', ')}`);
   if (out.deadline && !/^\d{4}-\d{2}-\d{2}$/.test(out.deadline)) throw err('deadline must be YYYY-MM-DD');
   if (out.deadline === '') out.deadline = null;

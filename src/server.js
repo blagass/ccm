@@ -16,6 +16,7 @@ const welcome = require('./welcome');
 const branchPage = require('./branch');
 const followup = require('./followup');
 const asks = require('./asks');
+const repmail = require('./repmail');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const API_KEY = process.env.API_KEY || '';
@@ -394,7 +395,7 @@ function notForManagers(req, res, next) {
 const requireOps = (req, res, next) => (req.user && (req.user.role === 'admin' || req.user.role === 'operator')) ? next() : res.status(403).json({ error: 'Only admins and operators can do that' });
 api.get('/pipeline/meta', (req, res) => res.json({
   list_types: pipeline.LIST_TYPES, priorities: pipeline.PRIORITIES, statuses: pipeline.STATUSES, columns: pipeline.COLUMNS,
-  branches: getSettings().branches, reps: [...new Set([...(getSettings().reps || []), ...users.names(), ...db.prepare("SELECT DISTINCT assigned_rep r FROM opportunities WHERE assigned_rep != ''").all().map(r => r.r)])].sort(),
+  branches: getSettings().branches, reps: [...new Set([...(getSettings().reps || []), ...users.names(), ...repmail.list().map(r => r.name), ...db.prepare("SELECT DISTINCT assigned_rep r FROM opportunities WHERE assigned_rep != ''").all().map(r => r.r)])].sort(),
   weeks: pipeline.weeks(), current_week: pipeline.mondayOf(),
   branch_owners: getSettings().branch_owners || {}, branch_merges: getSettings().branch_merges || {}, only_branch: managerOf(req.user), my_branches: branchPage.branchesOwnedBy(req.user.name, req.user.role === 'manager' ? req.user.branch : null),
 }));
@@ -594,6 +595,19 @@ api.delete('/users/:id', requireAdmin, (req, res) => {
   if (Number(req.params.id) === req.user.id) return res.status(400).json({ error: "You can't delete your own account" });
   users.remove(Number(req.params.id)); res.json({ ok: true });
 });
+
+// ---------- Field reps (Admin keeps the list) and emailing leads to them ----------
+api.get('/field-reps', requireAdmin, (req, res) => res.json(repmail.list()));
+api.post('/field-reps', requireAdmin, (req, res) => res.status(201).json(repmail.create(req.body)));
+api.patch('/field-reps/:id', requireAdmin, (req, res) => { const r = repmail.update(req.params.id, req.body || {}); r ? res.json(r) : res.status(404).json({ error: 'Not found' }); });
+api.delete('/field-reps/:id', requireAdmin, (req, res) => { repmail.remove(req.params.id); res.json({ ok: true }); });
+const canSendLeads = (req, res, next) => canMove(req.user) ? next() : res.status(403).json({ error: 'Only branch managers, operators and admins can email leads to reps' });
+// Reps a sender may pick: a branch manager sees their own branch's reps; Operators and Admins see everyone.
+api.get('/rep-choices', canSendLeads, (req, res) => res.json({ reps: repmail.list().filter(r => canSee(req.user, { branch: r.branch })), max: repmail.MAX_LEADS, email_on: mailer.isLive() }));
+api.post('/rep-emails/preview', canSendLeads, (req, res) => res.json(repmail.preview(req.body, req.user, o => canSee(req.user, o))));
+api.post('/rep-emails', canSendLeads, wrap(async (req, res) => {
+  res.json(await repmail.send(req.body, req.user, o => canSee(req.user, o), id => followup.touch(id, req.user, 'work')));
+}));
 
 app.use('/api', api);
 

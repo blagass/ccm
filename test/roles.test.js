@@ -79,8 +79,8 @@ test('an operator sees everything and routes leads, but cannot manage users or s
   assert.ok((await john('GET', '/api/opportunities')).body.some(o => o.business === 'Corbett SD'));
 });
 
-test('"Already a customer" and "Not interested" close the lead and the scan skips it', async () => {
-  await john('PATCH', `/api/opportunities/${ids['Rare Steakhouse']}`, { status: 'Already a customer' });
+test('"Already a Customer" and "Not interested" close the lead and the scan skips it', async () => {
+  await john('PATCH', `/api/opportunities/${ids['Rare Steakhouse']}`, { status: 'Already a Customer' });
   await owner('PATCH', `/api/opportunities/${ids["Jay's on 4th"]}`, { status: 'Not interested' });
   const open = (await owner('GET', '/api/opportunities?open=true')).body.map(o => o.business);
   assert.ok(!open.includes('Rare Steakhouse') && !open.includes("Jay's on 4th"), 'off the open lists');
@@ -91,9 +91,9 @@ test('"Already a customer" and "Not interested" close the lead and the scan skip
   assert.equal(r.created, 0); assert.equal(r.updated, 0);
   assert.equal(r.skipped.length, 2);
   const rare = (await owner('GET', `/api/opportunities/${ids['Rare Steakhouse']}`)).body;
-  assert.deepEqual([rare.status, rare.last_seen_week, rare.stage === 'Opening January'], ['Already a customer', '2026-11-09', false], 'untouched by the scan');
+  assert.deepEqual([rare.status, rare.last_seen_week, rare.stage === 'Opening January'], ['Already a Customer', '2026-11-09', false], 'untouched by the scan');
   const boise = (await john('GET', '/api/branches/Boise?week=2026-11-09')).body;
-  assert.equal(boise.leads.find(o => o.business === 'Rare Steakhouse').status, 'Already a customer');
+  assert.equal(boise.leads.find(o => o.business === 'Rare Steakhouse').status, 'Already a Customer');
   assert.ok(!boise.reps.some(x => x.open > 0 && x.rep === 'John Carter' && x.hot > 2));
   // Undo: back to Contacted → the scan updates it again
   await owner('PATCH', `/api/opportunities/${ids['Rare Steakhouse']}`, { status: 'Contacted' });

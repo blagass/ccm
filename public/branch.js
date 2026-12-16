@@ -20,7 +20,7 @@ async function branchView(name, q) {
   const myRems = rems.filter(r => !r.branch || r.branch === b.branch);
   const t = b.tiles;
   const tab = q.get('tab') || 'open';
-  const isClosed = o => ['Won', 'Lost', 'Not a fit', 'Already a customer', 'Not interested'].includes(o.status);
+  const isClosed = o => ['Won', 'Lost', 'Not a fit', 'Already a Customer', 'Not interested'].includes(o.status);
   const tabs = {
     open: ['Open', o => !isClosed(o)],
     hot: ['Hot', o => o.priority === 'Hot' && !isClosed(o)],
@@ -78,6 +78,7 @@ async function branchView(name, q) {
   <h3 class="band">${esc(b.branch)} leads</h3>
   <div class="card print-flow">
     <div class="tabs no-print" style="margin-top:-6px">${Object.entries(tabs).map(([k, [label, fn]]) => `<a href="${link('tab', k)}" data-btab="${k}" class="${k === tab ? 'active' : ''}">${label} (${b.leads.filter(fn).length})</a>`).join('')}</div>
+    ${canSendLeads() ? '<div id="bulk-bar" class="bulk-bar no-print hidden"><b id="bulk-n"></b><button class="btn sm primary" id="bulk-send">✉ Assign & email</button><button class="btn sm" id="bulk-clear">Clear</button></div>' : ''}
     <div id="branch-leads">${leadsTable(leads)}</div>
   </div>
 
@@ -101,6 +102,19 @@ async function branchView(name, q) {
   $$('.side a').forEach(a => a.classList.toggle('active', a.dataset.nav === 'branch'));
   $('#bweek').onchange = e => location.hash = link('week', e.target.value);
   function wireInline() {
+    const picks = () => $$('#branch-leads [data-pick]:checked').map(x => Number(x.dataset.pick));
+    const syncBar = () => {
+      const n = picks().length, bar = $('#bulk-bar'); if (!bar) return;
+      bar.classList.toggle('hidden', !n);
+      $('#bulk-n').textContent = `${n} lead${n === 1 ? '' : 's'} selected`;
+      const all = $('#branch-leads [data-pick-all]'); if (all) all.checked = n > 0 && n === $$('#branch-leads [data-pick]').length;
+    };
+    $$('#branch-leads [data-pick]').forEach(x => x.onchange = syncBar);
+    const all = $('#branch-leads [data-pick-all]');
+    if (all) all.onchange = () => { $$('#branch-leads [data-pick]').forEach(x => { x.checked = all.checked; }); syncBar(); };
+    if ($('#bulk-clear')) $('#bulk-clear').onclick = () => { $$('#branch-leads [data-pick], #branch-leads [data-pick-all]').forEach(x => { x.checked = false; }); syncBar(); };
+    if ($('#bulk-send')) $('#bulk-send').onclick = () => openRepMail(picks().map(id => b.leads.find(o => o.id === id)).filter(Boolean), () => route());
+    syncBar();
     // Moving a lead out of this branch takes it off this page.
     wireBranchMoves($('#branch-leads'), moved => {
       const i = b.leads.findIndex(x => x.id === moved.id);
@@ -139,9 +153,9 @@ async function branchView(name, q) {
   }
 
   function leadsTable(list) {
-    return list.length ? `<div style="overflow-x:auto"><table class="opps"><thead><tr><th>Priority</th><th>Business</th><th>Stage</th><th>Est. deal</th><th>Timeline</th><th class="gold">Assigned branch</th><th class="gold">Status</th></tr></thead><tbody>
+    return list.length ? `<div style="overflow-x:auto"><table class="opps"><thead><tr>${canSendLeads() ? '<th class="pick no-print"><input type="checkbox" data-pick-all title="Select all"></th>' : ''}<th>Priority</th><th>Business</th><th>Stage</th><th>Est. deal</th><th>Timeline</th><th class="gold">Assigned branch</th><th class="gold">Status</th></tr></thead><tbody>
       ${list.map(o => `<tr class="click pri-${o.priority}" data-href="#/pipeline/${o.id}">
-        <td>${priPill(o.priority)}<div class="muted small">${LIST_SHORT[o.list_type]}</div></td>
+        ${canSendLeads() ? `<td class="pick no-print"><input type="checkbox" data-pick="${o.id}" aria-label="Select ${esc(o.business)}"></td>` : ''}<td>${priPill(o.priority)}<div class="muted small">${LIST_SHORT[o.list_type]}</div></td>
         <td><b>${esc(o.business)}</b><div class="muted small">${esc(o.location)}${o.branch !== b.branch ? ` · ${esc(o.branch)}` : ''}</div></td>
         <td class="small">${esc(o.stage)}</td><td class="small">${esc((o.deal_size || '').split(' (')[0])}</td>
         <td class="small">${o.deadline ? `<span class="pill ${daysUntil(o.deadline) <= 7 ? 'bad' : 'warn'}">${daysUntil(o.deadline) < 0 ? 'past due' : 'due in ' + daysUntil(o.deadline) + 'd'}</span> ` : ''}${esc(o.decision_timeline || '')}</td>

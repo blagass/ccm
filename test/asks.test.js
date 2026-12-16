@@ -85,7 +85,7 @@ test('approving or closing the lead clears the question', async () => {
   assert.equal((await sam('GET', '/api/review')).body.asks.answered.length, 0);
   await sam('POST', `/api/opportunities/${ids['Plain Diner']}/ask`, { to_name: 'Valerie Reeves', question: 'Customer already?' });
   assert.equal((await val('GET', '/api/review')).body.asks.waiting.length, 1);
-  await val('PATCH', `/api/opportunities/${ids['Plain Diner']}`, { status: 'Already a customer' });
+  await val('PATCH', `/api/opportunities/${ids['Plain Diner']}`, { status: 'Already a Customer' });
   assert.equal((await val('GET', '/api/review')).body.asks.waiting.length, 0);
   assert.equal((await sam('POST', `/api/opportunities/${ids['Plain Diner']}/ask`, { to_name: 'Jordan', question: 'x' })).status, 400, 'no questions on leads that left review');
 });

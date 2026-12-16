@@ -283,3 +283,13 @@ table.review select.rbranch{min-width:130px;font-weight:700;color:var(--navy)}
 .ask-new select{width:auto}.ask-new .ask-q{flex:1;min-width:260px}
 .ask-banner{background:#effafb;border-color:#8fd8de;color:#004f56}
 a.ask-banner:hover{border-color:#00b0be}
+
+/* ---------- Assign & email leads to reps ---------- */
+.rm-card{width:min(640px,100%)}
+.rm-card h2{font-family:var(--head);font-weight:400;color:var(--navy);font-size:24px;margin:0 0 10px}
+.rm-leads{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px;font-size:14px}
+.rm-preview{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#f8fafc}
+.rm-preview iframe{width:100%;height:340px;border:0;background:#fff;border-radius:8px;margin-top:8px}
+.bulk-bar{display:flex;gap:10px;align-items:center;background:var(--brand-soft);border-radius:12px;padding:8px 12px;margin:0 0 10px;position:sticky;top:0;z-index:5}
+.bulk-bar b{margin-right:auto}
+table.opps .pick{width:28px;text-align:center}table.opps .pick input{width:auto;cursor:pointer}
