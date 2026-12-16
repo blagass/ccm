@@ -18,6 +18,16 @@
       <div class="muted small hidden" id="owner-hint">Owner login: leave email blank and use the admin password.</div>
       <button class="btn cta">Sign in</button>
       <div class="err" id="login-err"></div>
+      <a href="#" id="forgot-link" class="small" style="justify-self:center">Forgot password?</a>
+    </form>
+    <form id="forgot-form" class="card hidden">
+      <img src="/img/logo.svg" alt="Curtis Restaurant Equipment" class="logo">
+      <h1>Reset your password</h1>
+      <p class="muted" style="margin:0">Enter the email you sign in with. We'll email you a link to choose a new password.</p>
+      <input type="email" name="email" placeholder="Email" autocomplete="username" required>
+      <button class="btn cta">Email me a reset link</button>
+      <div id="forgot-msg" class="small"></div>
+      <a href="#" id="back-to-login" class="small" style="justify-self:center">Back to sign in</a>
     </form>
   </div>
   <div id="accept" class="login hidden"></div>

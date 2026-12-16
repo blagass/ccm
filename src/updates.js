@@ -2,6 +2,11 @@
 // roles: who sees it (admin, operator, manager, rep). text: one string, or per role with a `default`.
 const UPDATES = [
   {
+    date: '2026-12-17', icon: '🔐', title: 'Forgot your password? Reset it yourself',
+    roles: ['admin', 'operator', 'manager', 'rep'],
+    text: 'Click “Forgot password?” on the sign-in page and enter your email. You\'ll get a link to choose a new password (it works for 1 hour).',
+  },
+  {
     date: '2026-12-17', icon: '🔒', title: 'Owner login switched off',
     roles: ['admin'],
     text: 'The blank-email sign-in is off; everyone signs in with their own email. If you ever need it back, it\'s the “Allow the owner login” box in Settings → General.',

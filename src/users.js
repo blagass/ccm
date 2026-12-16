@@ -90,9 +90,25 @@ function createReset(userId, by = '') {
   db.prepare("DELETE FROM invites WHERE user_id = ? AND kind = 'reset' AND used_at IS NULL").run(u.id);
   return issue({ kind: 'reset', email: u.email, role: u.role, userId: u.id, by });
 }
-function issue({ kind, email, role, branch = null, userId = null, by }) {
+// "Forgot password?" on the sign-in page: a reset link for an active account, good for 1 hour.
+// Returns null (and the caller says nothing different) for unknown or disabled emails, or after
+// 3 requests in an hour for the same account.
+const SELF_RESET = 'Forgot password (self-service)';
+const SELF_RESET_HOURS = 1;
+function createSelfReset(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!isEmail(email)) return null;
+  const u = db.prepare('SELECT id, email, role, disabled FROM users WHERE lower(email) = ?').get(email);
+  if (!u || u.disabled) return null;
+  const recent = db.prepare("SELECT COUNT(*) n FROM invites WHERE user_id = ? AND kind = 'reset' AND invited_by = ? AND created_at > datetime('now', '-1 hour')").get(u.id, SELF_RESET).n;
+  if (recent >= 3) return null;
+  // Keep the request count honest: expire older self-service links instead of deleting them.
+  db.prepare("UPDATE invites SET expires_at = datetime('now', '-1 second') WHERE user_id = ? AND kind = 'reset' AND used_at IS NULL").run(u.id);
+  return issue({ kind: 'reset', email: u.email, role: u.role, userId: u.id, by: SELF_RESET, hours: SELF_RESET_HOURS });
+}
+function issue({ kind, email, role, branch = null, userId = null, by, hours = INVITE_DAYS * 24 }) {
   const token = crypto.randomBytes(24).toString('base64url');
-  const expires = new Date(Date.now() + INVITE_DAYS * 864e5).toISOString().replace('T', ' ').slice(0, 19);
+  const expires = new Date(Date.now() + hours * 36e5).toISOString().replace('T', ' ').slice(0, 19);
   db.prepare('INSERT INTO invites (token_hash, kind, email, role, branch, user_id, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .run(sha(token), kind, email, role, branch, userId, by, expires);
   return { token, email, role, branch, kind, expires_at: expires };
@@ -102,7 +118,7 @@ function findInvite(token) {
   const inv = db.prepare('SELECT * FROM invites WHERE token_hash = ?').get(sha(String(token || '')));
   if (!inv) return { error: 'This link is not valid.' };
   if (inv.used_at) return { error: 'This link has already been used.' };
-  if (inv.expires_at < new Date().toISOString().replace('T', ' ').slice(0, 19)) return { error: 'This link has expired. Ask an admin for a new one.' };
+  if (inv.expires_at < new Date().toISOString().replace('T', ' ').slice(0, 19)) return { error: inv.kind === 'reset' ? 'This link has expired. Use “Forgot password?” on the sign-in page to get a new one.' : 'This link has expired. Ask an admin for a new one.' };
   return { invite: inv };
 }
 
@@ -147,4 +163,4 @@ function update(id, { name, role, branch, disabled }) {
 }
 function remove(id) { db.prepare('DELETE FROM users WHERE id = ?').run(id); }
 
-module.exports = { ROLES, INVITE_DAYS, get, list, names, authenticate, createInvite, createReset, findInvite, acceptInvite, pendingInvites, revokeInvite, update, remove, hashPassword, checkPassword };
+module.exports = { ROLES, INVITE_DAYS, SELF_RESET_HOURS, get, list, names, authenticate, createInvite, createReset, createSelfReset, findInvite, acceptInvite, pendingInvites, revokeInvite, update, remove, hashPassword, checkPassword };

@@ -98,6 +98,24 @@ app.get('/api/me', (req, res) => {
   res.json({ authenticated: !!user, user, owner_login: ownerLoginOn(), ...(user?.role === 'admin' && ownerLoginOn() ? { default_password: ADMIN_PASSWORD === 'admin' } : {}) });
 });
 
+// "Forgot password?" (public). Always the same answer, so it can't be used to find out who has an account;
+// the email goes out in the background so the response time gives nothing away either.
+const forgotHits = new Map();
+app.post('/api/forgot', (req, res) => {
+  const now = Date.now();
+  const a = (forgotHits.get(req.ip) || []).filter(t => now - t < 900e3); a.push(now); forgotHits.set(req.ip, a);
+  if (forgotHits.size > 10000) forgotHits.clear();
+  if (a.length > 5) return res.status(429).json({ error: 'Too many requests. Try again in 15 minutes.' });
+  const inv = users.createSelfReset(req.body?.email);
+  if (inv && mailer.isLive()) {
+    const link = inviteLink(inv.token);
+    mailer.sendInternal(inv.email, 'Reset your My Curtis password',
+      `<p>Hi,</p><p>Someone (hopefully you) asked to reset the password for your My Curtis account.</p><p><a href="${link}">Choose a new password</a></p><p style="color:#888;font-size:12px">This link works once and expires in ${users.SELF_RESET_HOURS} hour. If you didn't ask for it, you can ignore this email; your password stays the same.</p>`)
+      .catch(e => console.error('Forgot-password email failed:', e.message));
+  }
+  res.json({ ok: true });
+});
+
 // Invite / password-reset links (public: the token is the credential).
 app.get('/api/invites/:token', (req, res) => {
   const { invite, error } = users.findInvite(req.params.token);

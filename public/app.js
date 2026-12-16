@@ -51,6 +51,20 @@ $('#login-form').addEventListener('submit', async e => {
   try { await POST('/login', { email: e.target.email.value, password: e.target.password.value }); boot(); }
   catch (err) { $('#login-err').textContent = err.message; }
 });
+// "Forgot password?": swap the sign-in card for the reset-request card.
+const showForgot = on => { $('#login-form').classList.toggle('hidden', on); $('#forgot-form').classList.toggle('hidden', !on); $('#forgot-msg').textContent = ''; if (on) { $('#forgot-form').email.value = $('#login-form').email.value; $('#forgot-form').email.focus(); } };
+$('#forgot-link').addEventListener('click', e => { e.preventDefault(); showForgot(true); });
+$('#back-to-login').addEventListener('click', e => { e.preventDefault(); showForgot(false); });
+$('#forgot-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('button', e.target), msg = $('#forgot-msg');
+  btn.disabled = true; btn.textContent = 'Sending…'; msg.className = 'small'; msg.textContent = '';
+  try {
+    await POST('/forgot', { email: e.target.email.value });
+    msg.innerHTML = '<b>Check your email.</b> If that address has a My Curtis account, a reset link is on its way (check spam too). It works for 1 hour.';
+  } catch (err) { msg.className = 'small err'; msg.textContent = err.message; }
+  btn.disabled = false; btn.textContent = 'Email me a reset link';
+});
 $('#logout').addEventListener('click', async e => { e.preventDefault(); await POST('/logout'); showLogin(); });
 
 async function boot() {
