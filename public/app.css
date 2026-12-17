@@ -670,3 +670,11 @@ main .seg-toggle a.on{background:#fff;color:var(--navy)}
   .review-banner,.card.review-banner,a.review-banner{background:linear-gradient(120deg,rgba(0,140,160,.95),rgba(0,95,175,.92))}
   .head.branch-band{background:linear-gradient(120deg,rgba(0,140,160,.95),rgba(0,95,175,.9)),var(--arcs-white) no-repeat right top;background-size:auto,110px}
 }
+/* Accent cards: a thin full border in the accent color instead of a thick top edge */
+.card.stat::before{display:none}
+.card.stat,a.card.stat{border:1px solid rgba(0,176,190,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 18px rgba(0,176,190,.18),0 18px 44px rgba(0,10,30,.3)}
+.card.stat.hot,a.card.stat.hot{border-color:rgba(237,140,0,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 18px rgba(237,140,0,.2),0 18px 44px rgba(0,10,30,.3)}
+.welcome-card{border:1px solid var(--teal)}
+.ask-panel{border:1px solid var(--teal)}
+.login .card{border:1px solid var(--orange)}
+@media print{.card.stat,.card.stat.hot{border:1px solid #ccc!important}}
