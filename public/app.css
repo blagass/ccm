@@ -577,7 +577,7 @@ body:has(.login:not(.hidden)) .aurora .r3{animation:float3 13s ease-in-out infin
 body:has(.login:not(.hidden)) .aurora .sh{animation:sweep 12s ease-in-out 1.5s infinite}
 /* Computers set to reduce motion get a calmer version: everything three times slower, no light sweep */
 @media(prefers-reduced-motion:reduce){
-  body:has(.login:not(.hidden)) .aurora i{animation-duration:48s}
+  body:has(.login:not(.hidden)) .aurora i{animation-duration:48s!important}
   body:has(.login:not(.hidden)) .aurora .sh{animation:none}
 }
 
