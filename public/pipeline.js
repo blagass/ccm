@@ -351,7 +351,7 @@ async function opportunityBrief(id) {
   const dl = daysUntil(o.deadline);
   view.innerHTML = `<datalist id="reps">${m.reps.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
   <div class="head no-print"><a href="#/pipeline?list=${o.list_type}" class="muted">← ${esc(m.list_types[o.list_type])}</a>
-    <div class="row" style="flex:0 0 auto">${ME && ME.role === 'manager' ? '' : `<button class="btn" id="add-focus">★ Add to this week's focus</button>`}<button class="btn" onclick="print()">Print brief</button><button class="btn" id="toggle-edit">Edit all fields</button><button class="btn danger" id="del">Delete</button></div></div>
+    <div class="row" style="flex:0 0 auto">${ME && ME.role === 'manager' ? '' : `<button class="btn" id="add-focus">★ Add to this week's focus</button>`}<button class="btn" onclick="print()">Print brief</button><button class="btn" id="toggle-edit">Edit all fields</button>${ME?.role === 'admin' ? '<button class="btn danger" id="del">Delete</button>' : ''}</div></div>
   <div class="card brief">
     <div class="brief-title"><div><h1>${esc(o.business)}</h1><div class="muted">${esc(o.location)} • Branch: ${esc(o.branch)} • ${esc(m.list_types[o.list_type])} • first seen week of ${fmtWeek(o.first_seen_week)}${o.last_seen_week !== o.first_seen_week ? `, last seen ${fmtWeek(o.last_seen_week)}` : ''}</div></div>
       <span class="pill ${PRI_CLASS[o.priority]}" style="font-size:15px;padding:4px 12px">${esc(o.priority.toUpperCase())} ${o.list_type === 'switch' ? 'SWITCH PROSPECT' : o.list_type === 'chain' ? 'ACCOUNT' : 'LEAD'}</span></div>
@@ -397,7 +397,10 @@ async function opportunityBrief(id) {
   };
   $('#toggle-edit').onclick = () => { $('#editor').classList.toggle('hidden'); $('#editor').scrollIntoView({ behavior: 'smooth' }); };
   $('#save').onclick = async () => { try { await PATCH('/opportunities/' + id, collect()); toast('Saved'); route(); } catch (err) { toast(err.message, true); } };
-  $('#del').onclick = async () => { if (confirm(`Delete ${o.business}?`)) { await DEL('/opportunities/' + id); location.hash = '#/pipeline'; } };
+  if ($('#del')) $('#del').onclick = async () => {
+    if (!confirm(`Delete ${o.business}? It goes to the trash, where an Admin can restore it for 30 days (Settings → Trash).`)) return;
+    try { await DEL('/opportunities/' + id); toast(`${o.business} moved to the trash`); location.hash = '#/pipeline'; } catch (err) { toast(err.message, true); }
+  };
   $('#addnote').onclick = async () => { const t = $('#note').value.trim(); if (!t) return; await POST(`/opportunities/${id}/notes`, { text: t }); route(); };
   if ($('#copy-email')) $('#copy-email').onclick = async () => {
     await navigator.clipboard.writeText(`To: ${o.outreach_to}\nSubject: ${o.outreach_subject}\n\n${o.outreach_body}`).then(() => toast('Copied'), () => toast('Copy failed — select the text manually', true));

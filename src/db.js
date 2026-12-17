@@ -210,4 +210,4 @@ function parse(row) {
   return out;
 }
 
-module.exports = { db, parse, getSettings, setSettings };
+module.exports = { db, DB_PATH, parse, getSettings, setSettings };

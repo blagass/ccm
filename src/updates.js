@@ -2,6 +2,12 @@
 // roles: who sees it (admin, operator, manager, rep). text: one string, or per role with a `default`.
 const UPDATES = [
   {
+    date: '2026-12-17', icon: '🗄️', title: 'Trash and daily backups',
+    roles: ['admin'],
+    text: 'Only Admins can delete leads now, and deleted leads sit in Settings → Trash for 30 days so you can restore them. The whole database is also backed up every day (last 14 kept); download one now and then to keep a copy off the server.',
+    href: '#/settings',
+  },
+  {
     date: '2026-12-17', icon: '🔐', title: 'Forgot your password? Reset it yourself',
     roles: ['admin', 'operator', 'manager', 'rep'],
     text: 'Click “Forgot password?” on the sign-in page and enter your email. You\'ll get a link to choose a new password (it works for 1 hour).',

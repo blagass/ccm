@@ -612,7 +612,9 @@ async function settingsView() {
     <datalist id="owner-names">${pm.reps.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <div class="row" style="justify-content:flex-start"><button class="btn auto" id="apply-owners">Assign open, unassigned leads to these owners now</button><span class="muted small auto">Leads that already have a rep are never changed.</span></div>
   </div>
-  <button class="btn primary" id="s-save" style="margin-top:16px">Save settings</button>`;
+  <button class="btn primary" id="s-save" style="margin-top:16px">Save settings</button>
+  <div class="grid g2" style="margin-top:16px"><div class="card" id="trash-card"></div><div class="card" id="backup-card"></div></div>`;
+  renderTrash(); renderBackups();
   $('#s-save').onclick = async () => {
     const body = {}; $$('[data-s]').forEach(i => body[i.dataset.s] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? Number(i.value) : i.value);
     body.branch_owners = Object.fromEntries($$('[data-owner]').map(i => [i.dataset.owner, i.value.trim()]).filter(([, v]) => v));
@@ -627,6 +629,39 @@ async function settingsView() {
     const r = await POST('/pipeline/assign-by-branch');
     const parts = Object.entries(r.assigned).map(([who, n]) => `${n} to ${who}`);
     toast(parts.length ? `Assigned ${parts.join(', ')}` : 'Nothing to assign: every open lead in those branches already has a rep');
+  };
+}
+
+// Settings → Trash: deleted leads, restorable for 30 days.
+async function renderTrash() {
+  const box = $('#trash-card'); if (!box) return;
+  const t = await GET('/trash');
+  box.innerHTML = `<h2>Trash <span class="muted small" style="font-weight:400">(deleted leads, kept ${t.keep_days} days)</span></h2>
+    ${t.items.length ? `<table><tr><th>Lead</th><th>Deleted</th><th></th></tr>${t.items.map(i => `<tr><td><b>${esc(i.business)}</b><div class="muted small">${esc(i.branch || '')}</div></td>
+      <td class="small">${fmt(i.deleted_at)}<div class="muted">by ${esc(i.deleted_by || 'someone')} · gone after ${esc(i.purge_on)}</div></td>
+      <td><button class="btn sm" data-restore="${i.id}">Restore</button></td></tr>`).join('')}</table>`
+      : '<div class="muted">Nothing in the trash. Only Admins can delete leads; deleted leads wait here before they are gone for good.</div>'}`;
+  $$('[data-restore]', box).forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { const r = await POST(`/trash/${b.dataset.restore}/restore`); toast(`Restored ${r.business}`); renderTrash(); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+  });
+}
+
+// Settings → Backups: a copy of the whole database every day, the last 14 kept on the server.
+async function renderBackups() {
+  const box = $('#backup-card'); if (!box) return;
+  const d = await GET('/backups');
+  const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  box.innerHTML = `<h2>Backups <span class="muted small" style="font-weight:400">(automatic, daily; last ${d.keep} kept)</span></h2>
+    ${!d.available ? '<div class="muted">Backups aren\'t available on this server.</div>' : `
+    ${d.backups.length ? `<table><tr><th>Day</th><th>Size</th><th></th></tr>${d.backups.map(b => `<tr><td>${esc(b.date)}</td><td class="small">${size(b.size)}</td>
+      <td><a class="btn sm" href="/api/backups/${encodeURIComponent(b.name)}" download>Download</a></td></tr>`).join('')}</table>` : '<div class="muted">No backups yet. The first one is made within an hour of the app starting.</div>'}
+    <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn sm auto" id="backup-now">Back up now</button></div>
+    <p class="muted small">These copies live on the same Railway server as the app. Download one now and then (say monthly) and keep it somewhere safe, like your Google Drive. To restore from a backup, ask for help: it replaces everything with that day's copy.</p>`}`;
+  if ($('#backup-now', box)) $('#backup-now', box).onclick = async e => {
+    e.target.disabled = true; e.target.textContent = 'Backing up…';
+    try { await POST('/backups'); toast('Backup saved'); renderBackups(); } catch (err) { toast(err.message, true); e.target.disabled = false; e.target.textContent = 'Back up now'; }
   };
 }
 

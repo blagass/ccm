@@ -17,6 +17,8 @@ const branchPage = require('./branch');
 const followup = require('./followup');
 const asks = require('./asks');
 const repmail = require('./repmail');
+const trash = require('./trash');
+const backup = require('./backup');
 const updates = require('./updates');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
@@ -25,7 +27,19 @@ const SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// Trust forwarding headers only from the hosting platform's own (private-network) proxies, so the
+// visitor's address is the one Railway saw, not whatever a browser puts in X-Forwarded-For
+// (otherwise the sign-in lockout could be dodged by faking addresses).
+app.set('trust proxy', process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal, 100.64.0.0/10');
+// Standard browser protections. Hosted form pages (/f/...) may be embedded on other sites; nothing else may.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (!req.path.startsWith('/f/')) { res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Content-Security-Policy', "frame-ancestors 'none'"); }
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
@@ -79,13 +93,14 @@ function tooManyFailures(ip) { const now = Date.now(); const a = (failures.get(i
 function recordFailure(ip) { failures.get(ip)?.push(Date.now()) ?? failures.set(ip, [Date.now()]); if (failures.size > 10000) failures.clear(); }
 
 app.post('/api/login', (req, res) => {
-  if (tooManyFailures(req.ip)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const email = String(req.body.email || '').trim();
+  const acct = 'acct:' + email.toLowerCase();
+  if (tooManyFailures(req.ip) || (email && tooManyFailures(acct))) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const pw = String(req.body.password || '');
   let user = null;
   if (email) user = users.authenticate(email, pw);
   else if (ownerLoginOn() && pw.length === ADMIN_PASSWORD.length && crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD))) user = ownerUser();
-  if (!user) { recordFailure(req.ip); return res.status(401).json({ error: email ? 'Wrong email or password' : 'Wrong password' }); }
+  if (!user) { recordFailure(req.ip); if (email) recordFailure(acct); return res.status(401).json({ error: email ? 'Wrong email or password' : 'Wrong password' }); }
   setSession(req, res, user.id);
   res.json({ ok: true, user });
 });
@@ -303,7 +318,7 @@ api.patch('/contacts/:id', (req, res) => {
   if (!c) return res.status(404).json({ error: 'Not found' });
   res.json(c);
 });
-api.delete('/contacts/:id', (req, res) => {
+api.delete('/contacts/:id', requireAdmin, (req, res) => {
   db.prepare('DELETE FROM contacts WHERE id = ?').run(req.params.id);
   res.json({ ok: true });
 });
@@ -331,7 +346,7 @@ api.get('/forms', (req, res) => res.json(forms.list()));
 api.post('/forms', (req, res) => res.status(201).json(forms.create(req.body)));
 api.get('/forms/:id', (req, res) => { const f = forms.get(req.params.id); f ? res.json(f) : res.status(404).json({ error: 'Not found' }); });
 api.put('/forms/:id', (req, res) => { if (!forms.get(req.params.id)) return res.status(404).json({ error: 'Not found' }); res.json(forms.update(Number(req.params.id), req.body)); });
-api.delete('/forms/:id', (req, res) => { db.prepare('DELETE FROM forms WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
+api.delete('/forms/:id', requireAdmin, (req, res) => { db.prepare('DELETE FROM forms WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
 api.get('/forms/:id/submissions', (req, res) => {
   res.json(db.prepare(`SELECT s.*, c.email FROM submissions s LEFT JOIN contacts c ON c.id = s.contact_id WHERE form_id = ? ORDER BY s.id DESC LIMIT 500`).all(req.params.id).map(parse));
 });
@@ -353,7 +368,7 @@ api.put('/templates/:id', (req, res) => {
   db.prepare('UPDATE templates SET name = ?, subject = ?, body = ? WHERE id = ?').run(req.body.name, req.body.subject, req.body.body, req.params.id);
   res.json(db.prepare('SELECT * FROM templates WHERE id = ?').get(req.params.id));
 });
-api.delete('/templates/:id', (req, res) => { db.prepare('DELETE FROM templates WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
+api.delete('/templates/:id', requireAdmin, (req, res) => { db.prepare('DELETE FROM templates WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
 api.get('/outbox', (req, res) => res.json(db.prepare(`SELECT e.id, e.subject, e.status, e.error, e.source, e.opened_at, e.clicked_at, e.created_at, c.email, c.id contact_id
   FROM email_sends e LEFT JOIN contacts c ON c.id = e.contact_id ORDER BY e.id DESC LIMIT 200`).all()));
 api.get('/outbox/:id', (req, res) => { const e = db.prepare('SELECT * FROM email_sends WHERE id = ?').get(req.params.id); e ? res.json(e) : res.status(404).json({ error: 'Not found' }); });
@@ -401,7 +416,7 @@ api.put('/workflows/:id', (req, res) => {
   if (req.body.active) automation.resumePaused(Number(req.params.id));
   res.json(parse(db.prepare('SELECT * FROM workflows WHERE id = ?').get(req.params.id)));
 });
-api.delete('/workflows/:id', (req, res) => { db.prepare('DELETE FROM workflows WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
+api.delete('/workflows/:id', requireAdmin, (req, res) => { db.prepare('DELETE FROM workflows WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
 
 // ---------- Sales pipeline (weekly lead scan, switch prospects, chain accounts) ----------
 // Branch managers only see their own branch's leads; everyone else sees the whole pipeline.
@@ -500,8 +515,13 @@ api.patch('/opportunities/:id', (req, res) => {
   const o = pipeline.update(Number(req.params.id), req.body, { actor: req.user.name });
   o ? res.json(o) : res.status(404).json({ error: 'Not found' });
 });
-api.delete('/opportunities/:id', (req, res) => {
-  if (!visibleOpp(req, req.params.id)) return res.status(404).json({ error: 'Not found' }); db.prepare('DELETE FROM opportunities WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
+// Only Admins delete leads, and deleted leads go to the trash for 30 days (Settings → Trash).
+api.delete('/opportunities/:id', requireAdmin, (req, res) => {
+  const r = trash.moveToTrash(req.params.id, req.user.name);
+  r ? res.json({ ok: true, ...r, keep_days: trash.KEEP_DAYS }) : res.status(404).json({ error: 'Not found' });
+});
+api.get('/trash', requireAdmin, (req, res) => res.json({ items: trash.list(), keep_days: trash.KEEP_DAYS }));
+api.post('/trash/:id/restore', requireAdmin, (req, res) => res.json(trash.restore(req.params.id, req.user.name)));
 api.post('/opportunities/:id/notes', (req, res) => {
   const t = String(req.body.text || '').trim();
   if (!visibleOpp(req, req.params.id)) return res.status(404).json({ error: 'Not found' });
@@ -521,7 +541,7 @@ api.post('/opportunities/:id/contact', (req, res) => {
 });
 api.get('/personas', (req, res) => res.json(pipeline.personas()));
 api.post('/personas', (req, res) => res.json(pipeline.upsertPersona(req.body)));
-api.delete('/personas/:id', (req, res) => { db.prepare('DELETE FROM personas WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
+api.delete('/personas/:id', requireAdmin, (req, res) => { db.prepare('DELETE FROM personas WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
 api.post('/pipeline/import', requireAdmin, express.raw({ type: () => true, limit: '25mb' }), wrap(async (req, res) => {
   if (!req.body?.length) return res.status(400).json({ error: 'Upload an .xlsx file' });
   res.json(await xlsx.importWorkbook(req.body, { week: req.query.week || undefined }));
@@ -638,6 +658,16 @@ api.post('/rep-emails', canSendLeads, wrap(async (req, res) => {
   res.json(await repmail.send(req.body, req.user, o => canSee(req.user, o), id => followup.touch(id, req.user, 'work')));
 }));
 
+// ---------- Backups (Admins): daily copies of the database, kept 14 days ----------
+// Lets an Admin check that sign-in limits see real visitor addresses (not the platform's proxy).
+api.get('/admin/request-info', requireAdmin, (req, res) => res.json({ ip: req.ip, forwarded_for: req.headers['x-forwarded-for'] || null, secure: req.secure }));
+api.get('/backups', requireAdmin, (req, res) => res.json({ backups: backup.list(), keep: backup.KEEP, available: !!backup.DIR }));
+api.post('/backups', requireAdmin, (req, res) => res.status(201).json(backup.create()));
+api.get('/backups/:name', requireAdmin, (req, res) => {
+  const p = backup.file(req.params.name);
+  p ? res.download(p, req.params.name) : res.status(404).json({ error: 'Not found' });
+});
+
 app.use('/api', api);
 
 // Static admin UI + embed script
@@ -654,6 +684,7 @@ module.exports = app;
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   automation.start();
+  backup.start();
   app.listen(port, () => {
     console.log(`My Curtis running at ${mailer.BASE_URL()}`);
     if (ADMIN_PASSWORD === 'admin') console.warn('⚠  Using default password "admin" — set ADMIN_PASSWORD before deploying.');
