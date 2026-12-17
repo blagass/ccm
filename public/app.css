@@ -305,3 +305,154 @@ table.opps .pick{width:28px;text-align:center}table.opps .pick input{width:auto;
 .wn-date{color:#8a96a8;font-size:12px}
 .wn-toggle{display:inline-block;margin-top:8px;font-size:13px}
 .wn-more{margin-top:8px}
+
+/* =====================================================================================
+   Curtis design system (Dec 2026): the look of curtisresteq.com.
+   Navy #002D61 carries the words, Blue #0077CD is the workhorse, Teal #00B0BE speaks
+   (section headlines, banners, arcs), Orange #ED8C00 means "act" (buttons, Hot).
+   Flat and square: no rounded corners or heavy shadows; the arcs are the only curves.
+   This layer sits on top of the rules above, so removing it restores the previous look.
+   ===================================================================================== */
+:root{--bg:#F8F9FA;--line:#E2E7ED;--text:#002D61;--body:#002D61;--muted:#4A5B70;--brand-soft:#E6F2FB;
+  --teal-50:#E5F7F8;--teal-700:#00808A;--orange-50:#FDF1E0;--orange-700:#B86200;--navy-50:#E8EDF3;
+  --arcs-teal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg fill='none' stroke='%2300B0BE' stroke-width='12'%3E%3Ccircle cx='0' cy='200' r='96'/%3E%3Ccircle cx='0' cy='200' r='120'/%3E%3Ccircle cx='0' cy='200' r='144'/%3E%3C/g%3E%3C/svg%3E");
+  --arcs-white:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190'%3E%3Cg fill='none' stroke='%23fff' stroke-width='14'%3E%3Ccircle cx='190' cy='0' r='80'/%3E%3Ccircle cx='190' cy='0' r='105'/%3E%3Ccircle cx='190' cy='0' r='130'/%3E%3C/g%3E%3C/svg%3E");
+  --arcs-teal-tr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='none' stroke='%2300B0BE' stroke-width='11'%3E%3Ccircle cx='150' cy='0' r='62'/%3E%3Ccircle cx='150' cy='0' r='82'/%3E%3Ccircle cx='150' cy='0' r='102'/%3E%3C/g%3E%3C/svg%3E");}
+body{font-size:14.5px}
+a{color:var(--brand)}
+
+/* Type: Fjalla One headlines; teal "voice" for section headlines */
+.head h1{font-size:34px;letter-spacing:.005em;line-height:1.1}
+.card h2{font-size:20px;letter-spacing:.01em;color:var(--navy)}
+h3.band{background:none;color:var(--teal);border:0;border-radius:0;padding:0;margin:28px 0 12px;font-size:30px;letter-spacing:.005em;text-transform:none}
+h3.band::after{content:'.'}
+.muted{color:var(--muted)}
+
+/* Sidebar: navy, orange marker on the current page, teal arcs at the foot */
+.side{background:var(--navy) var(--arcs-teal) no-repeat left bottom 64px;background-size:180px}
+.side a{border-radius:0;border-left:4px solid transparent;padding:9px 12px 9px 10px;color:#BFD3EA}
+.side a:hover{background:rgba(255,255,255,.07);color:#fff}
+.side a.active{background:rgba(255,255,255,.09);color:#fff;font-weight:700;box-shadow:none;border-left-color:var(--orange)}
+.nav-label{color:#7F9CC0;letter-spacing:.18em;font-weight:700;font-size:10.5px}
+.nav-badge{border-radius:0;background:var(--orange);color:var(--navy);padding:1px 6px}
+.nav-badge.ask{background:var(--teal);color:var(--navy)}
+.whoami{background:var(--navy)}
+
+/* Surfaces: flat and square */
+.card,.welcome-card,.reminder-card,.review-banner,.ask-panel,.ask-box,.ask-new,.fu-draft,.rm-preview,.preview,.step,.quick,.toast,.bulk-bar,.chip,
+.wn-list a,.wn-list li>div,.welcome-wins a,.welcome-tip,.welcome-x,.welcome-mark,.welcome-wins .wi,.wn-list .wi,iframe.email,pre.email-body,.timeline .note,.seg-toggle,.brief-sec h3{border-radius:0}
+.card{border-color:var(--line)}
+
+/* Buttons: square; Orange = act (navy text keeps it readable), Navy = secondary */
+.btn{border-radius:0;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:9px 16px;border:1px solid #C9D2DC;color:var(--navy)}
+.btn:hover{background:var(--navy-50)}
+.btn.primary,.btn.cta{background:var(--orange);border-color:var(--orange);color:var(--navy)}
+.btn.primary:hover,.btn.cta:hover{background:#DB8100;border-color:#DB8100}
+.btn.cta{font-size:13px;letter-spacing:.14em}
+.btn.sm{padding:5px 10px;font-size:10.5px;letter-spacing:.08em}
+.btn.danger{color:var(--bad);border-color:#F2C1BC}
+.btn[disabled]{opacity:.55;cursor:default}
+.close-btns .btn.sm{font-size:10px;letter-spacing:.06em;color:var(--navy);border-color:#C9D2DC}
+.welcome-actions .btn{border-radius:0;padding:11px 20px}
+
+/* Tags (pills) and priority */
+.pill{border-radius:0;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;background:var(--navy-50);color:var(--muted)}
+.pill.brand{background:var(--brand-soft);color:var(--brand-dark)}
+.pill.ok{background:var(--teal-50);color:var(--teal-700)}
+.pill.warn{background:var(--orange-50);color:var(--orange-700)}
+.pill.bad{background:#FDECEA;color:var(--bad)}
+.pill.pri-Hot,tr.pri-Hot .pill.pri-Hot{background:var(--orange);color:var(--navy)}
+.pill.pri-Warm,tr.pri-Warm .pill.pri-Warm{background:var(--orange-50);color:var(--orange-700)}
+.pill.pri-Watch,tr.pri-Watch .pill.pri-Watch{background:var(--navy-50);color:var(--muted)}
+
+/* Forms */
+input,select,textarea{border-radius:0;border-color:#C9D2DC;color:var(--navy)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+label.f{color:var(--navy)}
+input.inline,select.inline{background:#fff;border-color:#C9D2DC}
+
+/* Tables: navy rule under the header, quiet rows; priority shown by a colored edge, not a tinted row */
+th{font-size:10.5px;letter-spacing:.15em;font-weight:700;color:var(--muted);border-bottom:2px solid var(--navy)}
+tr.click:hover td{background:var(--brand-soft)}
+tr.pri-Hot td,tr.pri-Warm td,tr.pri-Watch td{background:#fff}
+tr.click.pri-Hot:hover td,tr.click.pri-Warm:hover td{background:var(--brand-soft)}
+tr.pri-Hot td:first-child{box-shadow:inset 5px 0 0 var(--orange)}
+tr.pri-Warm td:first-child{box-shadow:inset 5px 0 0 #F6C77F}
+th.gold{background:var(--orange-50);color:var(--orange-700)}
+.tabs{border-bottom:1px solid var(--line)}
+.tabs a{font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom-width:3px}
+.tabs a.active{color:var(--navy);border-color:var(--brand)}
+
+/* Stat tiles: big Fjalla numbers with a colored top rule */
+.stat{border-top:4px solid var(--teal)}
+.stat .n{font-size:38px;line-height:1.05}
+.stat .l{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.stat.hot{background:#fff;border-color:var(--line);border-top-color:var(--orange)}
+a.stat.hot .n,.stat.hot .n{color:var(--orange-700)}
+a.stat:hover{border-color:var(--brand)}
+
+/* Banners and cards with a voice */
+.review-banner{background:var(--teal);border-color:var(--teal);color:var(--navy)}
+.review-banner .go{color:var(--navy);text-decoration:underline}
+a.review-banner:hover{border-color:var(--navy)}
+.ask-panel{border:0;border-top:4px solid var(--teal);background:#fff}
+.ask-banner{background:var(--teal-50);border-color:var(--teal);color:var(--navy)}
+.reminder-card{background:#fff;border-color:var(--line);border-left:6px solid var(--brand)}
+.headline{background:var(--orange-50);border-color:#F6C77F;color:var(--navy)}
+.funnel .bar{border-radius:0}
+.bars div{border-radius:0}
+
+/* Branch pages: a teal band with white arcs, square branch tabs */
+.branch-tabs{gap:0;margin-bottom:0}
+.branch-tabs a,.branch-tabs a:hover:not(.on){border-radius:0;background:#fff;border:1px solid var(--line);border-bottom:0;margin-right:-1px;color:var(--muted);box-shadow:none;font-family:var(--sans);font-weight:700;font-size:11.5px;letter-spacing:.14em;padding:11px 20px}
+.branch-tabs a:hover:not(.on){color:var(--navy);background:var(--navy-50)}
+.branch-tabs a.on{background:var(--teal);border-color:var(--teal);color:var(--navy);box-shadow:none}
+.branch-tabs a .mine,.branch-tabs a.on .mine{color:var(--orange-700)}
+.branch-tabs a.on .mine{color:var(--navy)}
+.head.branch-band{background:var(--teal) var(--arcs-white) no-repeat right top;background-size:170px;padding:26px 190px 24px 30px;align-items:flex-end;margin-bottom:6px}
+.branch-band h1{font-size:52px;color:var(--navy)}
+.branch-band h1 .incl{color:var(--navy);opacity:.8}
+.branch-band .muted,.branch-band .muted a,.branch-band .muted b{color:var(--navy)}
+.branch-band .muted a{text-decoration:underline}
+.branch-band .btn{background:#fff;border-color:#fff}
+.branch-band select{background:#fff;border-color:#fff;font-weight:700}
+.branch-band .pill.warn{background:#fff}
+@media print{.head.branch-band{background:none;padding:0}.side{background:none}}
+
+/* Lead brief: big Fjalla name with teal arcs in the corner */
+.brief{background:#fff var(--arcs-teal-tr) no-repeat right top;background-size:120px}
+.brief h1{font-size:40px;line-height:1.05}
+.brief-title{padding-right:110px}
+.brief-sec h3{font-size:14px;padding:7px 12px}
+.quick{border-radius:0}
+@media print{.brief{background-image:none}}
+
+/* Welcome popup and dialogs: square, teal top rule */
+.welcome-card{border-top:6px solid var(--teal)}
+.welcome-top h2{font-size:34px}
+.welcome-label{font-family:var(--sans);font-weight:700;font-size:11px;letter-spacing:.18em;color:var(--teal-700)}
+.welcome-wins a{background:#fff;border:1px solid var(--line);border-left:5px solid var(--brand)}
+.welcome-wins a:hover{background:var(--brand-soft)}
+.welcome-tip{background:var(--teal-50);color:var(--navy)}
+.wn-list a,.wn-list li>div{background:#fff;border:1px solid var(--line);border-left:5px solid var(--orange)}
+.wn-list a:hover{background:var(--orange-50)}
+.wn-new{border-radius:0;background:var(--orange);color:var(--navy);text-transform:uppercase;letter-spacing:.1em;font-size:10px}
+.rm-card h2{font-size:30px}
+.bulk-bar{background:var(--navy);color:#fff}
+.bulk-bar .btn:not(.primary){background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+
+/* Calendar */
+.day.today .dnum span:first-child{border-radius:0;color:var(--navy)}
+.dnum .count{border-radius:0}
+
+/* Sign-in: navy with the Curtis arcs */
+.login{background:var(--navy) var(--arcs-teal) no-repeat left bottom;background-size:420px}
+.login .card{border-radius:0;border-top:6px solid var(--orange)}
+.login h1{font-size:36px;text-transform:none;letter-spacing:.005em}
+.toast{background:var(--navy);border-left:5px solid var(--teal)}
+.toast.bad{background:var(--bad);border-left-color:#fff}
+.brief-sec h3{background:none;color:var(--teal-700);border:0;border-bottom:2px solid var(--teal);padding:4px 0 6px;font-size:21px;letter-spacing:.01em;text-transform:none}
+.quick{background:var(--mist,#F8F9FA);border:1px solid var(--line);border-left:5px solid var(--brand)}
+.quick label{color:var(--navy);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+table.kv th{color:var(--muted);border-bottom:1px solid var(--line);font-size:13px;letter-spacing:0;text-transform:none;font-weight:700}
+.side{background-position:left bottom 120px;background-size:150px}

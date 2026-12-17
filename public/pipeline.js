@@ -8,7 +8,7 @@ const PRI_CLASS = { Hot: 'bad', Warm: 'warn', Watch: '' };
 const money$ = n => n == null ? '—' : n >= 1e6 ? `$${(n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/\.?0+$/, '')}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`;
 const fmtWeek = w => w ? new Date(w + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
 const daysUntil = d => d ? Math.ceil((new Date(d + 'T23:59:59') - Date.now()) / 864e5) : null;
-const priPill = p => `<span class="pill ${PRI_CLASS[p] || ''}">${esc(p)}</span>`;
+const priPill = p => `<span class="pill ${PRI_CLASS[p] || ''} pri-${esc(p)}">${esc(p)}</span>`;
 const multiline = s => esc(s).replace(/\n/g, '<br>');
 // "Assigned branch" control: a dropdown for admins/managers, plain text for reps. The person shows underneath.
 const canMoveLeads = () => ME && ['admin', 'operator', 'manager'].includes(ME.role);
@@ -354,7 +354,7 @@ async function opportunityBrief(id) {
     <div class="row" style="flex:0 0 auto">${ME && ME.role === 'manager' ? '' : `<button class="btn" id="add-focus">★ Add to this week's focus</button>`}<button class="btn" onclick="print()">Print brief</button><button class="btn" id="toggle-edit">Edit all fields</button>${ME?.role === 'admin' ? '<button class="btn danger" id="del">Delete</button>' : ''}</div></div>
   <div class="card brief">
     <div class="brief-title"><div><h1>${esc(o.business)}</h1><div class="muted">${esc(o.location)} • Branch: ${esc(o.branch)} • ${esc(m.list_types[o.list_type])} • first seen week of ${fmtWeek(o.first_seen_week)}${o.last_seen_week !== o.first_seen_week ? `, last seen ${fmtWeek(o.last_seen_week)}` : ''}</div></div>
-      <span class="pill ${PRI_CLASS[o.priority]}" style="font-size:15px;padding:4px 12px">${esc(o.priority.toUpperCase())} ${o.list_type === 'switch' ? 'SWITCH PROSPECT' : o.list_type === 'chain' ? 'ACCOUNT' : 'LEAD'}</span></div>
+      <span class="pill ${PRI_CLASS[o.priority]} pri-${esc(o.priority)}" style="font-size:15px;padding:4px 12px">${esc(o.priority.toUpperCase())} ${o.list_type === 'switch' ? 'SWITCH PROSPECT' : o.list_type === 'chain' ? 'ACCOUNT' : 'LEAD'}</span></div>
     ${o.review_status === 'pending' ? `<div class="review-banner" style="margin-bottom:10px"><b>📥 Waiting for review.</b> Branches can't see this lead yet. ${['admin', 'operator'].includes(ME?.role) ? '<a class="btn sm primary" href="#/review">Open the review queue</a>' : ''}</div>` : ''}
     <div class="row quick">
       <label>Assigned branch<div class="qb">${branchCell(o, m)}</div></label>
