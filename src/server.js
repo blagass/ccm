@@ -30,7 +30,11 @@ app.disable('x-powered-by');
 // Trust forwarding headers only from the hosting platform's own (private-network) proxies, so the
 // visitor's address is the one Railway saw, not whatever a browser puts in X-Forwarded-For
 // (otherwise the sign-in lockout could be dodged by faking addresses).
-app.set('trust proxy', process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal, 100.64.0.0/10');
+// Who is the real visitor? On Railway, requests pass Railway's public edge and then its private network,
+// so the visitor's address is two hops back (a faked X-Forwarded-For only adds entries further left, which are ignored).
+// Elsewhere, trust only private-network proxies. TRUST_PROXY overrides: a number of hops, or a list of addresses.
+const trustSetting = process.env.TRUST_PROXY || (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID ? '2' : 'loopback, linklocal, uniquelocal, 100.64.0.0/10');
+app.set('trust proxy', /^\d+$/.test(trustSetting) ? Number(trustSetting) : trustSetting);
 // Standard browser protections. Hosted form pages (/f/...) may be embedded on other sites; nothing else may.
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -660,7 +664,7 @@ api.post('/rep-emails', canSendLeads, wrap(async (req, res) => {
 
 // ---------- Backups (Admins): daily copies of the database, kept 14 days ----------
 // Lets an Admin check that sign-in limits see real visitor addresses (not the platform's proxy).
-api.get('/admin/request-info', requireAdmin, (req, res) => res.json({ ip: req.ip, forwarded_for: req.headers['x-forwarded-for'] || null, secure: req.secure }));
+api.get('/admin/request-info', requireAdmin, (req, res) => res.json({ ip: req.ip, forwarded_for: req.headers['x-forwarded-for'] || null, real_ip: req.headers['x-real-ip'] || null, secure: req.secure, trust: trustSetting }));
 api.get('/backups', requireAdmin, (req, res) => res.json({ backups: backup.list(), keep: backup.KEEP, available: !!backup.DIR }));
 api.post('/backups', requireAdmin, (req, res) => res.status(201).json(backup.create()));
 api.get('/backups/:name', requireAdmin, (req, res) => {
