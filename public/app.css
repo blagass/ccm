@@ -456,3 +456,78 @@ a.review-banner:hover{border-color:var(--navy)}
 .quick label{color:var(--navy);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 table.kv th{color:var(--muted);border-bottom:1px solid var(--line);font-size:13px;letter-spacing:0;text-transform:none;font-weight:700}
 .side{background-position:left bottom 120px;background-size:150px}
+
+/* =====================================================================================
+   Phones and small tablets. The sidebar folds into a navy top bar with a Menu button;
+   toolbars wrap; wide tables swipe sideways inside their card instead of stretching the page.
+   ===================================================================================== */
+.menu-btn{display:none}
+@media(max-width:900px){
+  body{font-size:15px}
+  .shell{display:block}
+  .side{position:sticky;top:0;z-index:40;height:auto;max-height:100vh;flex-direction:column;flex-wrap:nowrap;padding:10px 14px;background-image:none;overflow-y:auto}
+  .side .brand{flex-direction:row;align-items:center;gap:10px;padding:2px 0}
+  .side .brand img{height:24px}
+  .side .brand span{font-size:12px}
+  .side:not(.open)>:not(.brand):not(.menu-btn){display:none}
+  .side.open{height:100vh;height:100dvh;padding-bottom:24px}
+  .side.open a{padding:12px 12px 12px 10px;font-size:16px}
+  .side .whoami{margin-top:14px}
+  .menu-btn{display:flex;align-items:center;gap:6px;position:absolute;top:9px;right:12px;background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:0;cursor:pointer}
+  .menu-dot{width:8px;height:8px;background:var(--orange)}
+  main{padding:18px 14px 40px;max-width:100%;min-width:0}
+  .head{align-items:flex-start;margin-bottom:14px}
+  .head h1{font-size:28px}
+  .head>div:last-child:not(:first-child),.head .row{flex-wrap:wrap}
+  .row{flex-wrap:wrap}
+  h3.band{font-size:24px;margin-top:22px}
+  .card{padding:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .card table{min-width:560px}
+  .card table.kv{min-width:0}
+  .g2,.g3,.g-side,.cal-layout{grid-template-columns:minmax(0,1fr)}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:12px}
+  .stat .n{font-size:28px}
+  .stat .l{font-size:9.5px;letter-spacing:.1em}
+  input,select,textarea{font-size:16px;max-width:100%}
+  .btn{padding:10px 14px}
+  .tabs,.branch-tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .branch-tabs a{padding:10px 14px}
+  .head.branch-band{padding:18px 16px;background-size:110px}
+  .branch-band h1{font-size:34px;padding-right:60px}
+  .brief{padding:16px;background-size:80px}
+  .brief h1{font-size:30px}
+  .brief-title{flex-direction:column;padding-right:50px}
+  .quick{flex-direction:column;align-items:stretch}
+  .quick input,.quick select,.quick .qb select{width:100%}
+  .close-btns{flex-wrap:wrap}
+  table.kv th{width:auto;min-width:110px}
+  .welcome-backdrop{padding:10px;align-items:end}
+  .welcome-card{padding:22px 18px 18px;max-height:92vh}
+  .welcome-top h2{font-size:28px}
+  .welcome-actions{flex-wrap:wrap}
+  .welcome-actions .btn{flex:1 1 auto}
+  .bulk-bar{flex-wrap:wrap;position:sticky;bottom:0}
+  .login{padding:16px;background-size:260px}
+  .login .card{width:100%;overflow:visible}
+  .toast{left:12px;right:12px;bottom:12px}
+}
+@media(max-width:420px){
+  .head h1{font-size:26px}
+  .stat .n{font-size:24px}
+}
+@media(max-width:900px){
+  div:has(>table.opps),div:has(>table.focus){overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .btn.auto,.btn{white-space:normal;text-align:center}
+  .seg-toggle{flex-wrap:wrap;max-width:100%}
+  .brief-title>div:first-child{min-width:0}
+  body{overflow-x:hidden}
+}
+@media(max-width:900px){.row>.auto{flex:0 1 auto;max-width:100%}}
+@media(max-width:900px){
+  .head>*{min-width:0;max-width:100%}
+  .head>.row{flex:1 1 100%!important;justify-content:flex-start;gap:8px}
+  .head>.row>*{flex:0 1 auto}
+  .head>.row>select{flex:1 1 100%}
+}
+@media(max-width:900px){table.opps,table.focus{min-width:780px}table.opps.review{min-width:900px}}

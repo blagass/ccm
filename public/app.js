@@ -132,6 +132,19 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
+// Phone menu: on small screens the sidebar folds into a top bar with a Menu button.
+(() => {
+  const side = document.querySelector('.side'), btn = document.getElementById('menu-btn'), dot = btn?.querySelector('.menu-dot');
+  if (!side || !btn) return;
+  const set = open => { side.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); btn.lastChild.textContent = open ? 'Close' : 'Menu'; };
+  btn.addEventListener('click', () => set(!side.classList.contains('open')));
+  window.addEventListener('hashchange', () => set(false));
+  // A dot on the Menu button when something in the menu has a count waiting.
+  const badges = side.querySelectorAll('.nav-badge');
+  const sync = () => dot.classList.toggle('hidden', ![...badges].some(b => !b.closest('.hidden')));
+  new MutationObserver(sync).observe(side, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+
 // ---------- Dashboard ----------
 async function dashboard() {
   const d = await GET('/dashboard');
