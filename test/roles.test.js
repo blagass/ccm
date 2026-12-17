@@ -52,7 +52,6 @@ test('a branch manager only sees their branch', async () => {
   assert.equal((await john('POST', '/api/tasks', { title: 'x', due_date: '2026-11-12', opportunity_id: ids["Jay's on 4th"] })).status, 404);
   assert.equal((await john('GET', `/api/opportunities/${ids['Crave Kitchen & Bar']}`)).status, 200);
   assert.equal((await john('GET', '/api/pipeline/summary')).status, 403, 'no company-wide Executive Summary');
-  assert.equal((await john('GET', '/api/pipeline/export.xlsx')).status, 403);
   assert.equal((await john('GET', '/api/branches/Medford')).status, 403);
   assert.equal((await john('GET', '/api/branches/Boise')).status, 200);
   const cal = (await john('GET', '/api/calendar?from=2026-11-01&to=2026-11-30')).body;

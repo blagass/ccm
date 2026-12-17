@@ -2,6 +2,16 @@
 // roles: who sees it (admin, operator, manager, rep). text: one string, or per role with a `default`.
 const UPDATES = [
   {
+    date: '2026-12-17', icon: '📱', title: 'A fresh Curtis look, and it works on your phone',
+    roles: ['admin', 'operator', 'manager', 'rep'],
+    text: 'My Curtis now matches curtisresteq.com: Curtis colors, bold headlines and the arcs. Open it on your phone too: tap Menu at the top to get around, and swipe wide tables sideways.',
+  },
+  {
+    date: '2026-12-17', icon: '📄', title: 'Excel import and export removed',
+    roles: ['admin', 'operator'],
+    text: 'The "Import weekly file" and "Export to Excel" buttons are gone, so the app no longer relies on an outside spreadsheet library with known security issues. Leads still arrive with the weekly scan, and you can add one by hand. Print still works on every page.',
+  },
+  {
     date: '2026-12-17', icon: '🗄️', title: 'Trash and daily backups',
     roles: ['admin'],
     text: 'Only Admins can delete leads now, and deleted leads sit in Settings → Trash for 30 days so you can restore them. The whole database is also backed up every day (last 14 kept); download one now and then to keep a copy off the server.',

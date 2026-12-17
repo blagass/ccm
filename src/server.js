@@ -9,7 +9,6 @@ const mailer = require('./mailer');
 const automation = require('./automation');
 const bus = require('./events');
 const pipeline = require('./pipeline');
-const xlsx = require('./xlsx');
 const users = require('./users');
 const tasks = require('./tasks');
 const welcome = require('./welcome');
@@ -546,11 +545,7 @@ api.post('/opportunities/:id/contact', (req, res) => {
 api.get('/personas', (req, res) => res.json(pipeline.personas()));
 api.post('/personas', (req, res) => res.json(pipeline.upsertPersona(req.body)));
 api.delete('/personas/:id', requireAdmin, (req, res) => { db.prepare('DELETE FROM personas WHERE id = ?').run(req.params.id); res.json({ ok: true }); });
-api.post('/pipeline/import', requireAdmin, express.raw({ type: () => true, limit: '25mb' }), wrap(async (req, res) => {
-  if (!req.body?.length) return res.status(400).json({ error: 'Upload an .xlsx file' });
-  res.json(await xlsx.importWorkbook(req.body, { week: req.query.week || undefined }));
-}));
-// Automated weekly scan: same merge rules as the Excel import, but JSON in.
+// Automated weekly scan: new leads come in as JSON (Excel import/export was removed to drop the exceljs library).
 // Body: { week, opportunities: [...], personas?: [...], report?: {headline, focus, plays, risks, sources} }
 api.post('/pipeline/scan', (req, res) => {
   const { week, opportunities = [], personas = [], report } = req.body || {};
@@ -566,7 +561,7 @@ api.post('/pipeline/scan', (req, res) => {
       else out.duplicates.push(r.note);
     } catch (e) { out.errors.push({ row: i, business: o?.business, error: e.message }); }
   });
-  // Never let automated research overwrite notes a person imported or edited for that week.
+  // Never let automated research overwrite notes a person edited (or, in the past, imported) for that week.
   if (report && typeof report === 'object') {
     const existing = pipeline.getReport(week);
     if (existing.source && existing.source !== 'scan') out.report = `kept: this week's notes were ${existing.source === 'import' ? 'imported from a file' : 'edited by hand'}`;
@@ -574,10 +569,6 @@ api.post('/pipeline/scan', (req, res) => {
   }
   res.json(out);
 });
-api.get('/pipeline/export.xlsx', notForManagers, wrap(async (req, res) => {
-  const { buffer, filename } = await xlsx.exportWorkbook(req.query.week, { company: getSettings().company_name, scope: req.query.scope });
-  res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${filename}"` }).send(Buffer.from(buffer));
-}));
 
 // Settings
 const APP_VERSION = require('../package.json').version;

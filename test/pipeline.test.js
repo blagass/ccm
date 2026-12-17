@@ -1,11 +1,10 @@
-// Sales pipeline: weekly workbook import, rep updates carrying over, executive summary math, export.
-// Uses a synthetic workbook in the same layout as the weekly lead file (no real customer data).
+// Sales pipeline: the weekly scan, rep updates carrying over, executive summary math.
+// Uses made-up businesses (no real customer data).
 process.env.DB_PATH = ':memory:';
 process.env.ADMIN_PASSWORD = 'test-pass';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const ExcelJS = require('exceljs');
 const app = require('../src/server');
 const pipeline = require('../src/pipeline');
 
@@ -20,43 +19,21 @@ async function req(method, path, body, headers = {}) {
   return { status: res.status, headers: res.headers, body: ct.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
 }
 
-const HEAD = pipeline.COLUMNS.map(c => c.label);
-function leadRow(o) { return pipeline.COLUMNS.map(c => o[c.key] ?? ''); }
-
-async function makeWorkbook(weekLabel, { leads = [], switches = [], chains = [], extraSheets = true } = {}) {
-  const wb = new ExcelJS.Workbook();
-  const ex = wb.addWorksheet('Executive Summary');
-  ex.getCell('B1').value = 'Executive Summary — Sales Pipeline';
-  ex.getCell('B2').value = `Acme Equipment  •  Leads file for week of ${weekLabel}`;
-  ex.getCell('B3').value = 'Headline: Two bids close soon. Win those first.';
-  ex.getCell('B5').value = 'WHERE TO FOCUS THIS WEEK (IN ORDER)';
-  ['#', 'Action', 'Branch', 'Deadline', 'Est. deal', 'Why it matters'].forEach((h, i) => ex.getRow(6).getCell(i + 2).value = h);
-  [1, 'Bid A: price to GCs', 'Portland', 'Nov 12', '$50K–$150K', 'Hard deadline'].forEach((v, i) => ex.getRow(7).getCell(i + 2).value = v);
-  ex.getCell('B9').value = 'BIGGER PLAYS TO START NOW (MULTI-MONTH)';
-  ex.getCell('B10').value = 'Big Chain'; ex.getCell('D10').value = 'Remodel program through 2028.';
-  ex.getCell('B12').value = 'RISKS, GAPS AND DECISIONS NEEDED';
-  ex.getCell('B13').value = '•  Liquor-license data is blocked.';
-  for (const [name, rows, title] of [["This Week's Leads", leads, `Weekly Lead Scan — week of ${weekLabel}`], ['Switch Prospects', switches, 'Switch'], ['Chain & Franchisee Accounts', chains, 'Chains']]) {
-    const ws = wb.addWorksheet(name);
-    ws.getCell('A1').value = title;
-    ws.getRow(4).values = HEAD;
-    rows.forEach((r, i) => { ws.getRow(5 + i).values = leadRow(r); });
-  }
-  if (extraSheets) {
-    const ps = wb.addWorksheet('Personas');
-    ps.getRow(4).values = ['Persona', 'Typical titles', "What they're like", 'What they care about', 'Common objections', 'Message that works', 'Best channels', 'Go-to materials'];
-    ps.getRow(5).values = ['Owner-Operator', 'Owner / GM', 'Wears every hat', 'Cash flow', '"Too expensive"', 'Monthly payment', 'Phone', 'Financing chart'];
-    ps.getRow(6).values = ['Procurement Officer', 'Buyer', 'Rules-driven', 'Compliance', '"Use the portal"', 'Be on the bidders list', 'Portal', 'Spec sheets'];
-    const od = wb.addWorksheet('Outreach Drafts');
-    [['EMAIL 1', 'Bistro One (new location)'], ['Persona', 'Owner-Operator'], ['Channel', 'Email'], ['To', 'Pat Owner'], ['Subject', 'Your new kitchen'],
-      ['Body', 'Hi Pat,'], [null, 'Congrats on the new spot. We can help with layout:'], [null, '    •  Review the layout'], [null, '    •  Firm install timeline'],
-      [null, 'Do you have 20 minutes?'], [null, 'Best regards,'], [null, '[Rep name]']].forEach((r, i) => { od.getRow(4 + i).values = r; });
-    const sg = wb.addWorksheet('Sources & Gaps');
-    sg.getRow(4).values = ['Source', 'Reachable?', 'Notes'];
-    sg.getRow(5).values = ['Local food news', 'Yes', 'Most leads come from here.'];
-  }
-  return Buffer.from(await wb.xlsx.writeBuffer());
-}
+const REPORT = {
+  headline: 'Two bids close soon. Win those first.',
+  focus: [{ action: 'Bid A: price to GCs', branch: 'Portland', deadline: 'Nov 12', deal: '$50K–$150K', why: 'Hard deadline' }],
+  plays: [{ title: 'Big Chain', detail: 'Remodel program through 2028.' }],
+  risks: ['Liquor-license data is blocked.'],
+  sources: [{ source: 'Local food news', reachable: 'Yes', notes: 'Most leads come from here.' }],
+};
+const PERSONAS = [
+  { name: 'Owner-Operator', titles: 'Owner / GM', description: 'Wears every hat', cares_about: 'Cash flow', objections: '"Too expensive"', message: 'Monthly payment', channels: 'Phone', materials: 'Financing chart' },
+  { name: 'Procurement Officer', titles: 'Buyer', description: 'Rules-driven', cares_about: 'Compliance', objections: '"Use the portal"', message: 'Be on the bidders list', channels: 'Portal', materials: 'Spec sheets' },
+];
+const scan = (week, { leads = [], switches = [], chains = [], personas, report } = {}) => req('POST', '/api/pipeline/scan', {
+  week, personas, report,
+  opportunities: [...leads.map(o => ({ list_type: 'lead', ...o })), ...switches.map(o => ({ list_type: 'switch', ...o })), ...chains.map(o => ({ list_type: 'chain', ...o }))],
+});
 
 const L = (business, extra = {}) => ({ priority: 'Hot', branch: 'Portland', business, stage: 'Announced', deal_size: '$100K–$200K (rough)', persona: 'Owner-Operator', status: 'New', ...extra });
 
@@ -81,18 +58,16 @@ test('deal size, business key and branch helpers', () => {
   assert.equal(pipeline.primaryBranch('All Oregon branches'), null);
 });
 
-test('import requires auth and a real xlsx', async () => {
-  const saved = cookie; cookie = null;
-  assert.equal((await req('POST', '/api/pipeline/import', Buffer.from('x'))).status, 401);
-  cookie = saved;
-  assert.equal((await req('POST', '/api/pipeline/import', Buffer.from('not a spreadsheet'))).status, 400);
+test('Excel import and export are switched off', async () => {
+  assert.equal((await req('POST', '/api/pipeline/import', Buffer.from('x'))).status, 404);
+  assert.equal((await req('GET', '/api/pipeline/export.xlsx')).status, 404);
 });
 
-test('weekly import: lists, personas, drafts, exec notes, one-list-per-business rule', async () => {
-  const buf = await makeWorkbook('Nov 2, 2026', {
+test('weekly scan: lists, personas, drafts, exec notes, one-list-per-business rule', async () => {
+  const r = await scan('2026-11-02', {
     leads: [
-      L('Bistro One (new location)', { branch: 'Boise', deal_size: '$250K–$500K' }),
-      L('City Kitchen Bid', { persona: 'Procurement Officer', stage: 'Open bid – closes Nov 18, 2026', deal_size: '$40K–$120K' }),
+      L('Bistro One (new location)', { branch: 'Boise', deal_size: '$250K–$500K', outreach_to: 'Pat Owner', outreach_subject: 'Your new kitchen', outreach_body: 'Hi Pat,\n\nCongrats on the new spot.\n\nBest regards,\n[Rep name]' }),
+      L('City Kitchen Bid', { persona: 'Procurement Officer', stage: 'Open bid – closes Nov 18, 2026', deal_size: '$40K–$120K', deadline: '2026-11-18' }),
       L("Steak House (sale to group)", { priority: 'Warm', branch: 'Springfield (Eugene)', deal_size: '$20K–$100K' }),
     ],
     switches: [
@@ -100,14 +75,14 @@ test('weekly import: lists, personas, drafts, exec notes, one-list-per-business 
       L('Steak House (new local owners)', { priority: 'Warm' }),
     ],
     chains: [L('Burger Chain Franchisee', { branch: 'All branches', deal_size: '$100K–$200K per unit' })],
+    personas: PERSONAS, report: REPORT,
   });
-  const r = await req('POST', '/api/pipeline/import', buf);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.week, '2026-11-02');
   assert.equal(r.body.created, 5);
   assert.equal(r.body.duplicates.length, 1, 'Steak House kept on one list only');
   assert.equal(r.body.personas, 2);
-  assert.equal(r.body.drafts, 1);
+  assert.equal(r.body.report, true);
 
   const { body: s } = await req('GET', '/api/pipeline/summary?week=2026-11-02');
   assert.deepEqual(
@@ -122,28 +97,26 @@ test('weekly import: lists, personas, drafts, exec notes, one-list-per-business 
   assert.equal(s.report.sources.length, 1);
 
   const bid = (await req('GET', '/api/opportunities?q=City Kitchen')).body[0];
-  assert.equal(bid.deadline, '2026-11-18', 'bid closing date extracted');
+  assert.equal(bid.deadline, '2026-11-18', 'bid closing date kept');
   const bistro = (await req('GET', '/api/opportunities?q=Bistro')).body[0];
   assert.match(bistro.outreach_body, /^Hi Pat,\n\nCongrats/);
-  assert.match(bistro.outreach_body, /layout:\n•  Review the layout\n•  Firm install timeline\n\nDo you have/);
   assert.match(bistro.outreach_body, /Best regards,\n\[Rep name\]$/);
   const detail = (await req('GET', `/api/opportunities/${bistro.id}`)).body;
   assert.equal(detail.personas[0].name, 'Owner-Operator');
 });
 
-test("reps' updates carry over when next week's file is imported", async () => {
+test("reps' updates carry over when next week's scan arrives", async () => {
   const bistro = (await req('GET', '/api/opportunities?q=Bistro')).body[0];
   await req('PATCH', `/api/opportunities/${bistro.id}`, { assigned_rep: 'Dana', status: 'Meeting set', current_supplier: 'Competitor Co' });
   await req('POST', `/api/opportunities/${bistro.id}/notes`, { text: 'Met the owner on site' });
 
-  const buf = await makeWorkbook('Nov 9, 2026', {
+  const r = await scan('2026-11-09', {
     leads: [
       L('Bistro One (new location)', { branch: 'Boise', stage: 'Permit approved', deal_size: '$300K–$600K', assigned_rep: '', status: 'New', current_supplier: 'Unknown – ask' }),
       L('Brand New Cafe', { priority: 'Warm' }),
     ],
-    extraSheets: false,
+    report: REPORT,
   });
-  const r = await req('POST', '/api/pipeline/import', buf);
   assert.deepEqual([r.body.week, r.body.created, r.body.updated], ['2026-11-09', 1, 1]);
 
   const o = (await req('GET', `/api/opportunities/${bistro.id}`)).body;
@@ -156,12 +129,12 @@ test("reps' updates carry over when next week's file is imported", async () => {
   assert.equal(o.last_seen_week, '2026-11-09');
   assert.ok(o.activity.some(a => a.summary === 'Met the owner on site'));
   assert.ok(o.activity.some(a => a.summary === 'Status: New → Meeting set'));
-  assert.match(o.outreach_body, /Hi Pat/, 'existing draft kept when the new file has none');
+  assert.match(o.outreach_body, /Hi Pat/, 'existing draft kept when the new scan has none');
 
   const { body: s } = await req('GET', '/api/pipeline/summary?week=2026-11-09');
   assert.equal(s.tiles.new_leads, 2);
   assert.deepEqual(s.weeks, ['2026-11-09', '2026-11-02']);
-  assert.equal(s.report.focus[0].action, 'Bid A: price to GCs', 'written focus list imported for the new week');
+  assert.equal(s.report.focus[0].action, 'Bid A: price to GCs', 'written focus list saved for the new week');
   // Suggestions rank open Hot items: hard deadline first, then biggest deal.
   assert.equal(s.suggested_focus[0].opp.business, 'Bistro One (new location)');
 });
@@ -180,31 +153,6 @@ test('manual add, duplicate guard, validation, weekly report edits', async () =>
   assert.ok(open.every(o => !o.assigned_rep));
 });
 
-test('Excel export rebuilds the workbook and re-imports cleanly', async () => {
-  const r = await req('GET', '/api/pipeline/export.xlsx?week=2026-11-02');
-  assert.equal(r.status, 200);
-  assert.match(r.headers.get('content-disposition'), /Curtis_Weekly_Leads_2026-11-02\.xlsx/);
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(r.body);
-  const names = wb.worksheets.map(w => w.name);
-  for (const n of ['Executive Summary', "This Week's Leads", 'Switch Prospects', 'Chain & Franchisee Accounts', 'Personas', 'Outreach Drafts', 'Sources & Gaps']) assert.ok(names.includes(n), n);
-  assert.ok(names.some(n => n.startsWith('Brief – City Kitchen')), 'brief tab per Hot lead');
-  const leads = wb.getWorksheet("This Week's Leads");
-  assert.equal(leads.getCell('A4').value, 'Priority');
-  assert.equal(leads.getCell('V4').fill.fgColor.argb, 'FFB7791F', 'rep columns are gold');
-  assert.ok(leads.getCell('W5').dataValidation.formulae[0].includes('Meeting set'));
-  const ex = wb.getWorksheet('Executive Summary');
-  const cells = []; ex.eachRow(row => row.eachCell(c => cells.push(c.value)));
-  assert.ok(cells.some(v => v && v.formula && v.formula.startsWith('COUNTA(')), 'live formulas');
-
-  // Round trip into a fresh in-memory database via the module (not the server's DB).
-  const before = (await req('GET', '/api/pipeline/summary?week=2026-11-02')).body.tiles;
-  const again = await req('POST', '/api/pipeline/import?week=2026-11-02', r.body);
-  assert.equal(again.body.created, 0);
-  const after = (await req('GET', '/api/pipeline/summary?week=2026-11-02')).body.tiles;
-  assert.deepEqual(after, before, 're-importing our own export changes nothing');
-});
-
 test('prospect can be linked to a marketing contact', async () => {
   const o = (await req('GET', '/api/opportunities?q=Bistro')).body[0];
   const c = await req('POST', `/api/opportunities/${o.id}/contact`, { email: 'pat@bistro.com', first_name: 'Pat' });
@@ -212,7 +160,7 @@ test('prospect can be linked to a marketing contact', async () => {
   assert.ok(c.body.tags.includes('pipeline'));
 });
 
-test('JSON scan endpoint (used by the scheduled weekly research) merges like the Excel import', async () => {
+test('JSON scan endpoint (used by the scheduled weekly research) merges new and known businesses', async () => {
   const bistro = (await req('GET', '/api/opportunities?q=Bistro')).body[0];
   assert.equal((await req('POST', '/api/pipeline/scan', { week: 'nope', opportunities: [] })).status, 400);
   const r = await req('POST', '/api/pipeline/scan', {
@@ -241,11 +189,7 @@ test('API key auth works for automation', async () => {
   cookie = saved;
 });
 
-test('automated scans never overwrite imported or hand-edited weekly notes', async () => {
-  // 2026-11-02 notes came from the imported workbook.
-  const r = await req('POST', '/api/pipeline/scan', { week: '2026-11-02', opportunities: [], report: { headline: 'Scan headline', focus: [], plays: [], risks: [], sources: [] } });
-  assert.match(String(r.body.report), /^kept/);
-  assert.equal((await req('GET', '/api/pipeline/summary?week=2026-11-02')).body.report.headline, 'Two bids close soon. Win those first.');
+test('automated scans never overwrite hand-edited weekly notes', async () => {
   // A week the scan wrote itself can be refreshed by the next scan…
   await req('POST', '/api/pipeline/scan', { week: '2026-11-23', opportunities: [], report: { headline: 'First', focus: [], plays: [], risks: [], sources: [] } });
   const again = await req('POST', '/api/pipeline/scan', { week: '2026-11-23', opportunities: [], report: { headline: 'Second', focus: [], plays: [], risks: [], sources: [] } });
@@ -289,11 +233,6 @@ test('focus list items link to prospects', async () => {
   // A scan may refer to a business by name instead of id.
   await req('POST', '/api/pipeline/scan', { week: '2026-12-14', opportunities: [], report: { headline: 'h', focus: [{ business: 'Bistro One (new location)', action: 'Call the owner' }], plays: [], risks: [], sources: [] } });
   assert.equal((await req('GET', '/api/pipeline/summary?week=2026-12-14')).body.report.focus[0].opportunity_id, bistro.id);
-  // Excel export writes the business name with the action.
-  const x = await req('GET', '/api/pipeline/export.xlsx?week=2026-11-30');
-  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(x.body);
-  const cells = []; wb.getWorksheet('Executive Summary').eachRow(r => r.eachCell(c => cells.push(String(c.value))));
-  assert.ok(cells.includes('Bistro One: Site visit'));
 });
 
 test('a focus item naming several leads shows each lead (and can be split)', async () => {

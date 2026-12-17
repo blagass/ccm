@@ -620,7 +620,7 @@ async function settingsView() {
     </div>
   </div>
   <div class="card" style="margin-top:16px"><h2>Branch owners</h2>
-    <p class="muted" style="margin-top:-6px">New leads from the weekly scan, imports and the "Add lead" form go to the branch owner automatically unless someone is picked. You can enter a first name before the person has an account. When "John" accepts his invite as "John Carter", his leads switch to his full name.</p>
+    <p class="muted" style="margin-top:-6px">New leads from the weekly scan and the "Add lead" form go to the branch owner automatically unless someone is picked. You can enter a first name before the person has an account. When "John" accepts his invite as "John Carter", his leads switch to his full name.</p>
     <div class="grid g3">${(s.branches || []).map(b => `<div class="field"><label class="f">${esc(b)}</label><input data-owner="${esc(b)}" list="owner-names" value="${esc(owners[b] || '')}" placeholder="Unassigned"></div>`).join('')}</div>
     <datalist id="owner-names">${pm.reps.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <div class="row" style="justify-content:flex-start"><button class="btn auto" id="apply-owners">Assign open, unassigned leads to these owners now</button><span class="muted small auto">Leads that already have a rep are never changed.</span></div>

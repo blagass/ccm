@@ -60,24 +60,6 @@ routes.unshift(
   [/^\/marketing$/, dashboard, 'dashboard'],
 );
 
-function importButton() {
-  return `<label class="btn no-print">Import weekly file<input type="file" id="xlsx-import" accept=".xlsx" hidden></label>`;
-}
-function wireImport() {
-  const el = $('#xlsx-import'); if (!el) return;
-  el.onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    toast('Importing…');
-    const r = await fetch('/api/pipeline/import', { method: 'POST', body: f, headers: { 'content-type': 'application/octet-stream' } });
-    const j = await r.json();
-    if (!r.ok) return toast(j.error || 'Import failed', true);
-    await pmeta(true);
-    alert(`Imported week of ${fmtWeek(j.week)}\n\n• ${j.created} new businesses\n• ${j.updated} already tracked (rep updates kept)\n• ${j.drafts} outreach drafts, ${j.personas} personas` +
-      (j.duplicates.length ? `\n\nSkipped (already on another list):\n- ${j.duplicates.join('\n- ')}` : '') +
-      (j.unmatched_drafts.length ? `\n\nDrafts with no matching business:\n- ${j.unmatched_drafts.join('\n- ')}` : ''));
-    location.hash = '#/?week=' + j.week; route();
-  };
-}
 
 // One row of the "Where to focus" table. Linked rows show live prospect details; general rows are free text.
 function focusRow(f, i, n) {
@@ -123,16 +105,16 @@ async function execSummary(q) {
   const [s, openOpps] = await Promise.all([GET('/pipeline/summary' + (q.get('week') ? '?week=' + q.get('week') : '')), GET('/opportunities?open=true')]);
   const t = s.tiles, rep = s.report;
   if (!s.weeks.length) {
-    view.innerHTML = `<div class="head"><h1>Executive Summary</h1>${importButton()}</div>
-      <div class="card empty">No pipeline data yet. Import a weekly lead file (.xlsx), or <a href="#/pipeline/new">add a lead</a> by hand.</div>`;
-    return wireImport();
+    view.innerHTML = `<div class="head"><h1>Executive Summary</h1></div>
+      <div class="card empty">No pipeline data yet. Leads arrive with the weekly scan, or <a href="#/pipeline/new">add a lead</a> by hand.</div>`;
+    return;
   }
   const focus = rep.focus.length ? rep.focus : s.suggested_focus;
   view.innerHTML = `
   <div class="head"><div><h1>Executive Summary — Sales Pipeline</h1><div class="muted">Leads file for week of ${fmtWeek(s.week)}</div></div>
     <div class="row no-print" style="flex:0 0 auto">
       <select id="week" style="width:auto">${s.weeks.map(w => `<option value="${w}" ${w === s.week ? 'selected' : ''}>Week of ${fmtWeek(w)}</option>`).join('')}</select>
-      ${importButton()}<a class="btn" href="/api/pipeline/export.xlsx?week=${s.week}">Export to Excel</a><button class="btn" onclick="print()">Print</button></div></div>
+      <button class="btn" onclick="print()">Print</button></div></div>
   <div id="review-banner"></div>
   <div class="card headline"><b>Headline:</b> <span id="headline" contenteditable="true" class="editable" data-ph="Click to write this week's headline…">${esc(rep.headline)}</span></div>
   <h3 class="band">This week at a glance</h3>
@@ -183,7 +165,6 @@ async function execSummary(q) {
   </div>
   ${rep.sources.length ? `<div class="card" style="margin-top:16px"><h2>Where these leads come from</h2><table><tr><th>Source</th><th>Reachable?</th><th>Notes</th></tr>${rep.sources.map(x => `<tr><td>${esc(x.source)}</td><td>${esc(x.reachable)}</td><td class="small">${esc(x.notes)}</td></tr>`).join('')}</table></div>` : ''}`;
 
-  wireImport();
   if (['admin', 'operator'].includes(ME?.role)) GET('/review').then(r => {
     const first = n => String(n || '').trim().split(/\s+/)[0], short = s => String(s || '').split(/\s[–(]/)[0];
     const w = r.asks.waiting, a = r.asks.answered;
@@ -269,8 +250,7 @@ async function pipelineList(q) {
   const link = (k, v) => { const p = new URLSearchParams(q); v ? p.set(k, v) : p.delete(k); return '#/pipeline?' + p; };
   const repList = `<datalist id="reps">${m.reps.map(r => `<option value="${esc(r)}">`).join('')}</datalist>`;
   view.innerHTML = `${repList}
-  <div class="head"><h1>Pipeline</h1><div class="row" style="flex:0 0 auto">
-    <a class="btn" href="/api/pipeline/export.xlsx?${q.get('week') ? 'week=' + q.get('week') : 'scope=open'}">Export to Excel</a></div></div>
+  <div class="head"><h1>Pipeline</h1><div class="row" style="flex:0 0 auto"></div></div>
   <div class="tabs">${[['', 'All'], ['lead', "This Week's Leads"], ['switch', 'Switch Prospects'], ['chain', 'Chain & Franchisee']].map(([k, l]) => `<a href="${link('list', k)}" class="${listType === k ? 'active' : ''}">${l}</a>`).join('')}</div>
   <div class="card">
     <form class="row" id="pf" style="margin-bottom:12px">
@@ -294,7 +274,6 @@ async function pipelineList(q) {
     </tbody></table></div><p class="muted small">${rows.length} shown. ${canMoveLeads() ? 'Assigned branch and ' : ''}Status save${canMoveLeads() ? '' : 's'} as soon as you change them. Moving a lead to another branch hands it to that branch's owner.</p>`
     : '<div class="empty">Nothing matches these filters.</div>'}
   </div>`;
-  wireImport();
   $('#pf').onsubmit = e => {
     e.preventDefault();
     const p = new URLSearchParams(); if (listType) p.set('list', listType);
@@ -422,7 +401,7 @@ async function personasView() {
   <div class="grid g2">${ps.map(p => `<div class="card persona" data-id="${p.id}">
     <div class="row"><input data-p="name" value="${esc(p.name)}" style="font-weight:700;font-size:15px"><button class="btn sm danger auto" data-del="${p.id}">✕</button></div>
     ${F.map(([k, l]) => `<div class="field"><label class="f">${l}</label><textarea data-p="${k}" style="min-height:48px">${esc(p[k])}</textarea></div>`).join('')}
-    <button class="btn sm" data-save>Save</button></div>`).join('') || '<div class="card empty">No personas yet — they come in with an imported weekly file, or add one.</div>'}</div>`;
+    <button class="btn sm" data-save>Save</button></div>`).join('') || '<div class="card empty">No personas yet — they come in with the weekly scan, or add one.</div>'}</div>`;
   const save = async card => { const body = {}; $$('[data-p]', card).forEach(el => body[el.dataset.p] = el.value); await POST('/personas', body); toast('Saved'); };
   $$('[data-save]').forEach(b => b.onclick = () => save(b.closest('.persona')));
   $$('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Delete persona?')) { await DEL('/personas/' + b.dataset.del); route(); } });

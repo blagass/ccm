@@ -33,8 +33,9 @@ A self-hosted alternative to HubSpot for **forms, lead management, marketing aut
 
 **Sales pipeline (weekly lead scan)**
 - Three lists, one row per business: **New leads**, **Switch prospects** (existing operators whose supplier decision is reopening) and **Chain & franchisee accounts**. Each row has all 23 columns from the weekly lead file: priority, branch, stage, what's happening, deal size, decision timeline, persona, likely objection → response, hooks, rebate flag, how to reach, backup contacts, plus the rep-owned ("gold") fields: current supplier, mutual connections, Curtis relationship, assigned rep and status.
-- **Import the weekly `.xlsx`** (the `Curtis_Weekly_Leads_YYYY-MM-DD.xlsx` layout). New businesses are added. Businesses already being tracked get their scan details refreshed, but **reps' updates are kept** (assigned rep, status, relationship intel, notes), so each week's file adds to the history instead of replacing it.
-- A business can only be on one list. If it shows up on two tabs in the same file, it's kept on the first and the duplicate is reported.
+- **The weekly scan** (`POST /api/pipeline/scan`, JSON) brings in new leads. New businesses are added. Businesses already being tracked get their scan details refreshed, but **reps' updates are kept** (assigned rep, status, relationship intel, notes), so each week adds to the history instead of replacing it. Leads can also be added by hand.
+- A business can only be on one list. If a scan lists it twice, it's kept on the first list and the duplicate is reported.
+- Excel import and export were removed (December 2026) so the app no longer depends on the exceljs library and the outdated packages it pulled in.
 - **Executive Summary** shows live tiles (new / Hot / switch / chain counts, estimated pipeline, Hot leads not yet assigned, leads still at "New"), plus:
   - the "where to focus this week" list: each item links to a prospect (branch, deal size, owner and status shown live), with an editable action, do-by note and reason; general items without a prospect are allowed; reorder, add from the picker or from a lead's brief; suggested automatically by deadline and deal size when none is written;
   - pipeline by branch;
@@ -43,7 +44,6 @@ A self-hosted alternative to HubSpot for **forms, lead management, marketing aut
   It prints on one page.
 - **One-page brief** for every business: snapshot, persona quick read, conversation starters, contacts, relationship intel, next-step checklist, outreach email (copy or open in your mail app), source link, and an activity log for notes and status changes.
 - **Personas** library (message, channels and materials for each buyer type), linked from every brief.
-- **Export to Excel** rebuilds the weekly workbook in the same format: Executive Summary with live formulas, the three list tabs with gold rep columns and a Status dropdown, Personas, Outreach Drafts, a brief tab per Hot lead, and Sources & Gaps.
 
 **Daily welcome**
 - Once a day, after signing in, a friendly popup greets each person by name and suggests up to three quick wins. Reps get quick wins from their own work: carried-over tasks, deadlines in the next week, Hot leads still at "New", Admins get the team picture instead: Hot leads to route, this week's new leads, team deadlines with who owns them, and Hot leads still at "New". Busy weeks are framed calmly. Click your name in the sidebar to see it again.
@@ -52,7 +52,7 @@ A self-hosted alternative to HubSpot for **forms, lead management, marketing aut
 - One page per branch (Branches in the sidebar; opens your own branch if you're its owner): key numbers, this week's focus for the branch, deadlines and tasks for the next three weeks, all of the branch's leads with inline rep/status, who's working what, and recent activity.
 
 **Branch owners**
-- In Settings, set an owner per branch (e.g. Boise: John). New leads from the weekly scan, imports and the Add lead form are assigned to the branch owner automatically unless a rep is picked, and one click assigns existing unassigned open leads. Owners can be entered by first name before they have an account; when they accept their invite, their leads and tasks switch to their full name.
+- In Settings, set an owner per branch (e.g. Boise: John). New leads from the weekly scan and the Add lead form are assigned to the branch owner automatically unless a rep is picked, and one click assigns existing unassigned open leads. Owners can be entered by first name before they have an account; when they accept their invite, their leads and tasks switch to their full name.
 
 **Team accounts**
 - Admins invite people from **Users**. Each invite is a single-use link that expires after 7 days; it's also emailed when SMTP is configured. The invited person picks their own name and password.
@@ -112,7 +112,7 @@ All `/api/*` routes, except `/api/public/*`, need the session cookie or `Authori
 - `POST /api/broadcasts/preview`, `POST /api/broadcasts`
 - `GET /api/dashboard`, `GET/PUT /api/settings`
 - Team (admins): `GET /api/users`, `POST /api/users/invite`, `POST /api/users/:id/reset`, `PATCH/DELETE /api/users/:id`, `DELETE /api/users/invites/:id`; public `GET /api/invites/:token`, `POST /api/invites/:token/accept`
-- Pipeline: `GET/POST /api/opportunities`, `GET/PATCH/DELETE /api/opportunities/:id`, `POST /api/opportunities/:id/notes|contact`, `GET /api/pipeline/summary?week=`, `PUT /api/pipeline/reports/:week`, `POST /api/pipeline/import` (raw .xlsx body), `GET /api/pipeline/export.xlsx?week=`, `GET/POST /api/personas`
+- Pipeline: `GET/POST /api/opportunities`, `GET/PATCH/DELETE /api/opportunities/:id`, `POST /api/opportunities/:id/notes|contact`, `GET /api/pipeline/summary?week=`, `PUT /api/pipeline/reports/:week`, `POST /api/pipeline/scan` (JSON), `GET/POST /api/personas`
 - Public: `GET /api/public/forms/:publicId`, `POST /api/public/forms/:publicId/submit`
 
 ## Project layout
@@ -125,14 +125,13 @@ src/forms.js       form definitions, validation, submission pipeline
 src/mailer.js      template rendering, tracking, SMTP/dev transport
 src/automation.js  workflow engine (triggers, steps, scheduler)
 src/pipeline.js    sales pipeline: opportunities, dedupe, week-over-week merge, executive summary math
-src/xlsx.js        weekly lead workbook import/export
 public/            admin SPA (vanilla JS: app.js marketing, pipeline.js sales) + embed.js
 test/              end-to-end tests (npm test)
 ```
 
 ## Known limitations / next steps
 
-- **Don't commit real lead files or the `data/` folder to a public repository.** Import them through the app instead.
+- **Don't commit real lead files or the `data/` folder to a public repository.**
 - Branch names default to Springfield, Portland, Bend, Medford and Boise. Change them with `PUT /api/settings` (`branches`).
 - There is one admin user. Multiple users and roles are not built yet.
 - Editing a workflow's steps while contacts are mid-run: those contacts resume at the same step *number*, so reordering steps can shift where they continue.
