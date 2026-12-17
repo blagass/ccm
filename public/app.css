@@ -565,17 +565,7 @@ body{background:transparent;color:var(--fg)}
 @keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-140px,110px) scale(1.14)}}
 @keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(150px,-110px) scale(1.12)}}
 @keyframes float3{0%,100%{transform:translate(0,0) scale(.9)}50%{transform:translate(-120px,-90px) scale(1.1)}}
-/* Movement only while the sign-in, reset or invite page is showing */
-body:has(.login:not(.hidden)) .aurora .g1{animation:drift1 14s ease-in-out infinite}
-body:has(.login:not(.hidden)) .aurora .g2{animation:drift2 17s ease-in-out infinite}
-body:has(.login:not(.hidden)) .aurora .g3{animation:drift3 21s ease-in-out infinite}
-body:has(.login:not(.hidden)) .aurora .r1{animation:float1 16s ease-in-out infinite}
-body:has(.login:not(.hidden)) .aurora .r2{animation:float2 19s ease-in-out infinite}
-body:has(.login:not(.hidden)) .aurora .r3{animation:float3 13s ease-in-out infinite}
-/* Computers set to reduce motion get a calmer version: everything three times slower */
-@media(prefers-reduced-motion:reduce){
-  body:has(.login:not(.hidden)) .aurora i{animation-duration:48s!important}
-}
+
 
 /* Context colors: white on the backdrop, navy on light glass */
 main,.side,.login{--fg:#fff;--fg-muted:rgba(255,255,255,.72);--link:#8FD3FF;--btn-fg:#fff;--btn-bd:rgba(255,255,255,.42);--btn-bg:rgba(255,255,255,.1);color:var(--fg)}
@@ -685,3 +675,27 @@ main .seg-toggle a.on{background:#fff;color:var(--navy)}
 .ask-panel{border:1px solid var(--teal)}
 .login .card{border:1px solid var(--orange)}
 @media print{.card.stat,.card.stat.hot{border:1px solid #ccc!important}}
+
+/* =====================================================================================
+   Sign-in, password reset and invite pages: the flat Curtis brand look on a white page.
+   Solid teal and blue arcs in two corners drift slowly (transform only); a white card
+   with the logo. The glass backdrop is hidden behind these pages.
+   ===================================================================================== */
+:root{--arcs-solid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none'%3E%3Ccircle cx='200' cy='200' r='188' stroke='%2300B0BE' stroke-width='22'/%3E%3Ccircle cx='200' cy='200' r='148' stroke='%2300B0BE' stroke-opacity='.55' stroke-width='20'/%3E%3Ccircle cx='200' cy='200' r='110' stroke='%2300B0BE' stroke-opacity='.25' stroke-width='18'/%3E%3C/g%3E%3C/svg%3E");
+  --arcs-solid-blue:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none'%3E%3Ccircle cx='200' cy='200' r='188' stroke='%230077CD' stroke-width='22'/%3E%3Ccircle cx='200' cy='200' r='148' stroke='%230077CD' stroke-opacity='.45' stroke-width='20'/%3E%3Ccircle cx='200' cy='200' r='110' stroke='%23ED8C00' stroke-opacity='.7' stroke-width='12'/%3E%3C/g%3E%3C/svg%3E")}
+body:has(.login:not(.hidden)) .aurora{display:none}
+.login{--fg:var(--navy);--fg-muted:#4A5B70;--link:var(--brand);--btn-fg:var(--navy);--btn-bd:#C9D2DC;--btn-bg:#fff;color:var(--navy);
+  position:relative;z-index:0;overflow:hidden;background:#fff}
+.login::before,.login::after{content:'';position:absolute;z-index:-1;pointer-events:none;will-change:transform}
+.login::before{width:720px;height:720px;left:-300px;bottom:-340px;background:var(--arcs-solid) center/contain no-repeat;animation:float2 22s ease-in-out infinite}
+.login::after{width:520px;height:520px;right:-210px;top:-230px;background:var(--arcs-solid-blue) center/contain no-repeat;opacity:.9;animation:float1 26s ease-in-out infinite}
+.login .card{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,45,97,.14);width:380px;padding:38px 36px 30px}
+.login .logo{height:60px;margin-bottom:4px}
+.login h1{font-size:40px;color:var(--navy)}
+.login .btn.cta{box-shadow:none}
+@media(prefers-reduced-motion:reduce){.login::before,.login::after{animation-duration:72s}}
+@media(max-width:900px){
+  .login::before{width:420px;height:420px;left:-200px;bottom:-210px}
+  .login::after{width:300px;height:300px;right:-140px;top:-150px}
+  .login .card{width:100%;padding:28px 22px}
+}
