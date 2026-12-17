@@ -23,6 +23,7 @@ async function followupView(q) {
 
   // The reminder itself: friendly, specific, and short enough to read on a phone.
   function draft(g, leads) {
+    if (!leads.length) return '';
     const hot = leads.filter(l => l.priority === 'Hot').length;
     const where = g.branch ? `${g.branch} ` : '';
     const lines = leads.slice(0, 6).map(l => {
@@ -41,16 +42,16 @@ async function followupView(q) {
     <div class="fu-head"><div><h2>${esc(g.branch || 'No branch')} · ${g.to ? esc(g.to) : '<span class="pill bad">no owner</span>'}</h2>
         <div class="muted small">${plural(g.leads.length, 'lead')} not opened${g.hot ? ` · ${g.hot} Hot` : ''}${g.red ? ` · <b style="color:var(--bad)">${g.red} urgent</b>` : ''} · oldest ${plural(g.oldest, 'day')}</div>${g.to ? lastLine(g.last_reminder) : ''}</div>
       <div class="no-print">${g.to ? `<button class="btn primary" data-build="${i}">Build reminder</button>` : `<a class="btn" href="#/settings">Set a branch owner</a>`}</div></div>
-    <div style="overflow-x:auto"><table class="opps"><thead><tr><th class="no-print"><input type="checkbox" class="fu-all" checked title="Include all"></th><th>Priority</th><th>Lead</th><th>Waiting</th><th>Deadline</th><th>Stage</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table class="opps"><thead><tr><th class="no-print"><input type="checkbox" class="fu-all" title="Select all"></th><th>Priority</th><th>Lead</th><th>Waiting</th><th>Deadline</th><th>Stage</th></tr></thead><tbody>
       ${g.shown.map(l => `<tr class="pri-${esc(l.priority)}">
-        <td class="no-print"><input type="checkbox" class="fu-sel" data-id="${l.id}" checked></td>
+        <td class="no-print"><input type="checkbox" class="fu-sel" data-id="${l.id}"></td>
         <td>${priPill(l.priority)}</td>
         <td><a href="#/pipeline/${l.id}"><b>${esc(l.business)}</b></a><div class="muted small">${esc(l.location || '')}</div></td>
         <td><span class="pill ${l.urgency === 'red' ? 'bad' : l.urgency === 'orange' ? 'warn' : ''}">${l.days === 0 ? 'today' : plural(l.days, 'day')}</span></td>
         <td class="small">${l.deadline ? esc(fmtDay(l.deadline)) : '<span class="muted">none</span>'}</td>
         <td class="small">${esc(l.stage || '')}</td></tr>`).join('')}
     </tbody></table></div>
-    <div class="fu-draft hidden no-print"><textarea aria-label="Reminder message"></textarea>
+    <div class="fu-draft hidden no-print"><textarea aria-label="Reminder message" placeholder="Tick the leads to include and the reminder writes itself here."></textarea>
       <div class="row"><button class="btn cta" data-send="${i}">Send in My Curtis</button><button class="btn" data-copy="${i}">Copy</button>
         <span class="muted small">${esc(first(g.to))} will see it at the top of the welcome popup and ${g.branch ? `the ${esc(g.branch)} branch page` : 'their pages'}. It clears once the leads are opened.</span></div></div>
   </div>`;
@@ -70,7 +71,7 @@ async function followupView(q) {
 
   $$('.fu-group').forEach(el => {
     const i = Number(el.dataset.g);
-    $$('.fu-sel', el).forEach(c => c.onchange = () => redraft(i));
+    $$('.fu-sel', el).forEach(c => c.onchange = () => { const all = $('.fu-all', el); if (all) all.checked = $$('.fu-sel', el).every(x => x.checked); redraft(i); });
     const all = $('.fu-all', el); if (all) all.onchange = () => { $$('.fu-sel', el).forEach(c => { c.checked = all.checked; }); redraft(i); };
     const box = $('.fu-draft textarea', el); if (box) box.oninput = () => { box.dataset.edited = '1'; };
   });
